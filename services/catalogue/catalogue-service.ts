@@ -41,7 +41,7 @@ export async function getCategory(id: string) {
   return data.data;
 }
 
-export type CategoryInput = { name: string; parent_id: string | null; icon: string | null; is_active?: boolean; position?: number };
+export type CategoryInput = { name: string; parent_id: string | null; icon: string | null; is_active?: boolean };
 
 export async function createCategory(payload: CategoryInput) {
   const { data } = await axiosAPI.post<Saved<Category>>("/v1/categories", payload);
@@ -167,8 +167,23 @@ export async function deleteShopSection(shopId: string, sectionId: string) {
   return data;
 }
 
-export async function reorderShopSections(shopId: string, ids: string[]) {
-  const { data } = await axiosAPI.put<Saved<ShopSection[]>>(`/v1/shops/${shopId}/sections/order`, { ids });
+export type MoveDirection = "up" | "down";
+
+/** One place up or down in the shop's menu. */
+export async function moveShopSection(shopId: string, sectionId: string, direction: MoveDirection) {
+  const { data } = await axiosAPI.post<Saved<ShopSection[]>>(`/v1/shops/${shopId}/sections/${sectionId}/move`, { direction });
+  return data;
+}
+
+/** One place up or down among its sibling categories. */
+export async function moveCategory(id: string, direction: MoveDirection) {
+  const { data } = await axiosAPI.post<Done>(`/v1/categories/${id}/move`, { direction });
+  return data;
+}
+
+/** One place up or down in lists and pickers. */
+export async function moveUnit(id: string, direction: MoveDirection) {
+  const { data } = await axiosAPI.post<Done>(`/v1/units/${id}/move`, { direction });
   return data;
 }
 

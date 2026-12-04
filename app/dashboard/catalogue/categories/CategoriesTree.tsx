@@ -10,7 +10,8 @@ import CategoryDialog from "@/components/dashboard/catalogue/CategoryDialog";
 import CategoryAttributesDialog from "@/components/dashboard/catalogue/CategoryAttributesDialog";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { plural } from "@/lib/plural";
-import { deleteCategory, getCategories, updateCategory } from "@/services/catalogue/catalogue-service";
+import { deleteCategory, getCategories, moveCategory, updateCategory } from "@/services/catalogue/catalogue-service";
+import { OrderButtons } from "@/components/dashboard/tables/OrderColumn";
 import { LIMITS, type Category } from "@/services/types/catalogue";
 
 /**
@@ -66,6 +67,20 @@ export default function CategoriesTree() {
     });
   }, [categories, collapsed, term]);
 
+  // Up / Down move a category among its siblings (the categories with the same parent), in the order the API keeps.
+  const siblings = useMemo(() => {
+    const byParent = new Map<string, string[]>();
+    for (const c of categories) {
+      const key = c.parent_id ?? "";
+      byParent.set(key, [...(byParent.get(key) ?? []), c.id]);
+    }
+    return byParent;
+  }, [categories]);
+  const placeAmongSiblings = (c: Category) => {
+    const ids = siblings.get(c.parent_id ?? "") ?? [];
+    return { isFirst: ids[0] === c.id, isLast: ids[ids.length - 1] === c.id };
+  };
+
   const askDelete = (c: Category) => {
     const used = (c.products_count ?? 0) > 0 || (c.children_count ?? 0) > 0;
     confirmAction(used
@@ -115,7 +130,8 @@ export default function CategoriesTree() {
                       </span>
                     </span>
                   </span>
-                  <span className="flex shrink-0 flex-wrap justify-end gap-0.5">
+                  <span className="flex shrink-0 flex-wrap items-center justify-end gap-0.5">
+                    {!term && <OrderButtons id={c.id} label={c.name} {...placeAmongSiblings(c)} onMove={moveCategory} queryKey={["categories"]} />}
                     {c.depth < LIMITS.categoryDepth && (
                       <Button type="button" text size="small" icon="pi pi-plus" label="Inside" onClick={() => setEditing({ category: null, parent: c })} aria-label={`Add a category inside ${c.name}`} />
                     )}

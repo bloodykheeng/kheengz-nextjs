@@ -12,7 +12,7 @@ import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { plural } from "@/lib/plural";
 import type { ApiErrorBody } from "@/lib/validation";
-import { createShopSection, deleteShopSection, getShopSections, reorderShopSections, updateShopSection } from "@/services/catalogue/catalogue-service";
+import { createShopSection, deleteShopSection, getShopSections, moveShopSection, updateShopSection } from "@/services/catalogue/catalogue-service";
 import { LIMITS, type ShopSection } from "@/services/types/catalogue";
 import { Bar } from "@/components/dashboard/RecordSkeleton";
 
@@ -60,7 +60,7 @@ export default function SectionsDialog({ shopId, visible, onHide }: { shopId: st
     onError: (e: AxiosError<ApiErrorBody>) => setError(firstError(e)),
   });
   const reorder = useMutation({
-    mutationFn: (ids: string[]) => reorderShopSections(shopId, ids),
+    mutationFn: ({ id, direction }: { id: string; direction: "up" | "down" }) => moveShopSection(shopId, id, direction),
     onSuccess: refresh,
   });
   const remove = useMutation({
@@ -71,11 +71,8 @@ export default function SectionsDialog({ shopId, visible, onHide }: { shopId: st
     },
   });
 
-  const move = (i: number, by: -1 | 1) => {
-    const ids = list.map((s) => s.id);
-    [ids[i], ids[i + by]] = [ids[i + by], ids[i]];
-    reorder.mutate(ids);
-  };
+  // Up / Down swap a section with its neighbour on the API (HasSortOrder).
+  const move = (i: number, by: -1 | 1) => reorder.mutate({ id: list[i].id, direction: by < 0 ? "up" : "down" });
 
   return (
     <Dialog header="Shop sections" visible={visible} onHide={onHide} style={{ width: "min(32rem, 95vw)" }}>

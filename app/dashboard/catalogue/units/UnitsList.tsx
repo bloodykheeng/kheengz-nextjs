@@ -19,7 +19,8 @@ import { useResetOnOpen, useResetWhen } from "@/hooks/useResetOnOpen";
 import { useTicked } from "@/hooks/useTicked";
 import { APP_NAME } from "@/lib/brand";
 import { applyServerErrors, requiredText } from "@/lib/validation";
-import { createUnit, deleteUnits, getUnitsPage, updateUnit } from "@/services/catalogue/catalogue-service";
+import { createUnit, deleteUnits, getUnitsPage, moveUnit, updateUnit } from "@/services/catalogue/catalogue-service";
+import { orderColumn } from "@/components/dashboard/tables/OrderColumn";
 import type { Unit } from "@/services/types/catalogue";
 
 /**
@@ -58,6 +59,8 @@ export default function UnitsList() {
     { field: "name", header: "Unit", sortable: true, body: (u: Unit) => <span>{u.name} <span className="text-(--text-muted)">/ {u.plural}</span></span> },
     { field: "allows_decimals", header: "Quantities", body: (u: Unit) => <span className="text-sm">{u.allows_decimals ? "Takes decimals" : "Whole numbers"}</span> },
     { field: "is_active", header: "Status", body: (u: Unit) => <StatusTag status={u.is_active ? "Active" : "Inactive"} raw /> },
+    // The order pickers show units in; arrows only while the list is in that order.
+    orderColumn<Unit>({ rows, first, total: query.data?.meta.total ?? 0, inOrder: !sort && !search, onMove: moveUnit, queryKey: ["units"] }),
   ];
 
   return (

@@ -48,7 +48,8 @@ export interface Category {
   name: string;
   slug: string;
   icon: string | null;
-  position: number;
+  /** Its place in the list, chosen with Up / Down (HasSortOrder on the API). */
+  sort_order: number;
   is_active: boolean;
   depth: number;
   /** "Household › Kitchen › Basins" */
@@ -68,7 +69,8 @@ export interface Unit extends Audited {
   name: string;
   plural: string;
   allows_decimals: boolean;
-  position: number;
+  /** Its place in the list, chosen with Up / Down (HasSortOrder on the API). */
+  sort_order: number;
   is_active: boolean;
   /** Present when asked for a shop type: one that type sells by. */
   suggested?: boolean;
@@ -98,7 +100,8 @@ export interface ShopSection {
   name: string;
   slug: string;
   photo_url: string | null;
-  position: number;
+  /** Its place in the list, chosen with Up / Down (HasSortOrder on the API). */
+  sort_order: number;
   is_active: boolean;
   products_count?: number;
 }
