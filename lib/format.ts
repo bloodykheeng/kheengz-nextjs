@@ -26,18 +26,14 @@ export function ugxShort(amount: number | null | undefined): string {
   return ugx(n);
 }
 
-/** The clock events are planned in. The server renders in UTC, so server-side dates pass it to `longDate`. */
-export const BUSINESS_TIMEZONE = "Africa/Kampala";
-
-/** Saturday, 12 December 2026. In the viewer's clock, or in `timeZone` when given (link previews, metadata). */
-export function longDate(iso: string | null | undefined, timeZone?: string): string {
+/** Saturday, 12 December 2026, on the viewer's clock (no zone is forced in the web app: coding-notes dates §1). */
+export function longDate(iso: string | null | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone,
   });
 }
 
@@ -47,25 +43,18 @@ export function shortDate(iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-const dateTimeParts = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-  timeZone: BUSINESS_TIMEZONE,
-});
-
 /**
  * `21/11/2026 9:05 AM`: the house format for a moment (coding-notes navigation note, rule 12: 12-hour clock,
- * day first), in the business timezone so every screen and every viewer agrees on the day.
+ * day first), on **the viewer's own clock**, never a forced zone (the owner's rule, 29 Nov 2026,
+ * coding-notes dates-and-timezones §1: what a person sees is in their local time; "a day" for figures is worked out
+ * on the API in BUSINESS_TIMEZONE). Shown only on data fetched in the browser, so it reads the browser's zone.
  */
 export function dateTime(iso: string | null | undefined): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  const part = (type: Intl.DateTimeFormatPartTypes) => dateTimeParts.formatToParts(d).find((p) => p.type === type)?.value ?? "";
+  const parts = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(d);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
   return `${part("day")}/${part("month")}/${part("year")} ${part("hour")}:${part("minute")} ${part("dayPeriod").toUpperCase()}`;
 }
 

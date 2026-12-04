@@ -296,14 +296,19 @@ a page, not a dialog (section 4 applied to a page):
   not a table, keeps its own row actions.
 - **Ticks belong to the rows on screen** ([useTicked](../hooks/useTicked.ts)): they clear when the page, search,
   sort or filters change, and only rows still shown count, so a search never leaves "Delete (4)" over one row.
+- **Lists whose order a person chooses** (units, shop sections, the category tree) show Up / Down
+  ([OrderColumn](../components/dashboard/tables/OrderColumn.tsx): `orderColumn()` in a table, `OrderButtons` elsewhere),
+  only while the list is in its own order (no other sort, no search), so the arrows move what the reader sees.
 - **No hidden default filter**: a list with no filter shows everything; any narrowing is a chip that can be seen
   and cleared (Category requests shows every request, newest first, with Pending one filter away).
 
 ## 22. Dates
 
 `dateTime()` ([lib/format.ts](../lib/format.ts)) writes a moment the house way, **`21/11/2026 9:05 AM`**: day
-first, 12-hour clock, in the business timezone (Africa/Kampala) so every viewer agrees on the day. The audit
-trail uses it too. Never `toLocaleString()` with the browser's defaults.
+first, 12-hour clock, **on the viewer's own clock**. The web app never forces a zone (the owner's rule, 29 Nov
+2026, coding-notes `ai-agents/dates-and-timezones-with-an-ai-agent.md` §1): times shown and dates picked are the
+person's local time; what a picker sends is converted to UTC; "a day" for a figure is worked out on the API in
+`BUSINESS_TIMEZONE`. The audit trail uses it too. Never `toLocaleString()` with the browser's default format.
 
 ## Checking it
 
