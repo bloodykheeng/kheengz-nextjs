@@ -17,6 +17,7 @@ const routeLabels: Record<string, string> = {
   "audit-trail": "Audit trail",
   announcements: "Send notifications",
   requests: "Category requests",
+  look: "Look and homepage",
 };
 
 /**
