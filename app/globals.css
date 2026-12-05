@@ -321,3 +321,11 @@ body {
 [data-invalid="true"] .gip-phone.react-international-phone-input-container:focus-within {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--invalid) 18%, transparent) !important;
 }
+
+/* ── Storefront ─────────────────────────────────────────────────────────────
+   A shop's fonts (lib/storefront/fonts.ts) and colours (lib/storefront/theme.ts)
+   arrive as variables on its frame (components/storefront/ShopFrame.tsx); the
+   marketplace sets the platform's own. Headings take the heading face. */
+.shop-scope { font-family: var(--shop-body); color-scheme: light; }
+.shop-scope .shop-heading { font-family: var(--shop-heading); }
+.shop-scope :focus-visible { outline: 2px solid var(--shop-primary); outline-offset: 2px; }

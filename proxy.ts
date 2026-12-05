@@ -12,12 +12,28 @@ import { AUTH_TOKEN_COOKIE, AUTH_PROFILE_COOKIE } from "@/lib/authCookies";
  * - **The sign-in pages** send someone already signed in on to the dashboard.
  * - **Everything else is the storefront**, open to everyone: buyers never sign in. A path that
  *   does not exist gets Next's own 404, never a seller's sign-in page.
+ * - **A shop's own address** (`homenest.kheengz.com`, D19) shows that shop: `/`, `/p/...`, `/c/...`
+ *   and `/search` are rewritten to the shop's pages under `/s/homenest`, and the long form
+ *   `/s/homenest/...` that the app's own links use passes through as it is (lib/storefront/links.ts).
  *
  * The API checks every request again with its own permissions; this only spares people a page
  * they cannot use.
  */
 
 const AUTH_PAGES = new Set(["/login", "/forgot-password", "/sell"]);
+
+const SHOPS_DOMAIN = (process.env.NEXT_PUBLIC_SHOPS_DOMAIN || "kheengz.com").toLowerCase();
+// Not shops: the platform's own names under the shops domain (the API's ShopSlug rule refuses them as slugs).
+const NOT_SHOPS = new Set(["www", "api", "app", "admin", "dashboard"]);
+const SHOP_PATHS = /^\/(?:$|p\/|c\/|search(?:$|\/))/;
+
+/** The shop a request's host names, if it is `<shop>.SHOPS_DOMAIN`. */
+function shopFromHost(host: string | null): string | null {
+  const name = (host ?? "").toLowerCase().replace(/:\d+$/, "");
+  if (!name.endsWith(`.${SHOPS_DOMAIN}`)) return null;
+  const shop = name.slice(0, -(SHOPS_DOMAIN.length + 1));
+  return /^[a-z0-9-]+$/.test(shop) && !NOT_SHOPS.has(shop) ? shop : null;
+}
 
 function readRole(raw: string): string | null {
   try {
@@ -30,6 +46,13 @@ function readRole(raw: string): string | null {
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  const shop = shopFromHost(req.headers.get("host"));
+  if (shop && !pathname.startsWith(`/s/${shop}`) && SHOP_PATHS.test(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/s/${shop}${pathname === "/" ? "" : pathname}`;
+    return NextResponse.rewrite(url);
+  }
 
   const token = req.cookies.get(AUTH_TOKEN_COOKIE)?.value ?? "";
   const profileRaw = req.cookies.get(AUTH_PROFILE_COOKIE)?.value ?? "";
