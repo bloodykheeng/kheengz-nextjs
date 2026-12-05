@@ -8,6 +8,7 @@ One topic per file, updated in the same change as the code it describes. The wor
 | [sessions-and-cache-components.md](sessions-and-cache-components.md) | The static shell, why the server never reads the session, PrimeReact in a cascade layer | Kheengz |
 | [dashboard-patterns.md](dashboard-patterns.md) | Confirmations, Export, locked rows, forms, filters, paging, state without effects, words | GiftNest, trimmed |
 | [e2e-testing.md](e2e-testing.md) | Playwright: running it, the projects, what is covered | GiftNest, rewritten |
+| [storefront.md](storefront.md) | The storefront's pages, shop addresses, caching, a shop's look as CSS variables, the product page, the Look page | Kheengz |
 
 GiftNest's link-previews and printing docs were not copied: they arrive with the storefront's share
 cards and the receipts (Phase 1).

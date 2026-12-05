@@ -7,8 +7,9 @@ import { solidPng } from "../helpers/png";
  * confirm the email code, upload both ID sides, add a Mobile Money number in their own name, open a
  * shop, choose where it is paid and send it for review. Then the Admin approves the vendor and the
  * shop, and the shop is Active. The seller lists a product with options and a photo and puts it on
- * sale, asking for a missing category on the way, and receives stock; the Admin adds the category and
- * takes the product down. The throwaway e2e-… account and its vendor go at teardown.
+ * sale, asking for a missing category on the way, and receives stock; dresses the shop (colours,
+ * tagline, a Questions block) and a buyer finds it on the storefront, picks a colour and can order;
+ * the Admin adds the category and takes the product down. The throwaway e2e-… account and its vendor go at teardown.
  */
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@kheengz.com";
 const PASSWORD = process.env.E2E_PASSWORD ?? "Kheengz@2026";
@@ -180,6 +181,71 @@ test("the seller lists a product with options, asks for a category, and puts it 
   await page.getByText("None free", { exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Blue" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Red" })).toHaveCount(0);
+});
+
+test("the seller dresses the shop and a buyer finds it, picks a colour and can order", async ({ page }) => {
+  await signIn(page, SELLER.email, "Basins2026");
+  await page.goto("/dashboard/shops");
+  await openRow(page, new RegExp(SHOP.name));
+  await page.getByRole("link", { name: "Look and homepage" }).click();
+  await expect(page.getByRole("heading", { name: "Look and homepage" })).toBeVisible();
+
+  // A colour buyers could not read is caught as it is typed; a ready palette is.
+  const main = page.getByPlaceholder(/#0E5E45 \(default\)/);
+  await main.fill("#F7C531");
+  await expect(page.getByText(/Too light to read on white/)).toBeVisible();
+  await page.getByRole("button", { name: "Busuuti" }).click();
+  await expect(page.getByText(/Reads well on white/)).toBeVisible();
+  await page.getByLabel("Tagline").fill("Basins for every home");
+  await page.getByRole("button", { name: "Save look" }).click();
+  await confirmSave(page);
+  await expect(page.getByText("Saved. Buyers see the new look now.")).toBeVisible();
+
+  // A Questions block, moved up one place.
+  await page.getByRole("button", { name: "Add block" }).click();
+  await page.getByRole("menuitem", { name: "Questions" }).click();
+  const block = page.getByRole("dialog", { name: "Add a Questions block" });
+  await block.getByLabel("Question 1", { exact: true }).fill("Do you deliver?");
+  await block.getByLabel("Answer 1", { exact: true }).fill("Yes, by boda anywhere in Kampala.");
+  await block.getByRole("button", { name: "Add block" }).click();
+  await confirmSave(page);
+  await expect(page.getByText("Questions block added.")).toBeVisible();
+  await page.getByRole("button", { name: "Move Questions up" }).click();
+  const homepage = page.locator("section").filter({ has: page.getByRole("heading", { name: "Homepage" }) });
+  await expect(homepage.getByRole("listitem").nth(3)).toContainText("Questions");
+  await expect(homepage.getByRole("listitem").nth(4)).toContainText("Visit us");
+
+  // The buyer's side: the shop in its own colours, the product in its row, the question answered.
+  await page.goto(`/s/${SHOP.slug}`);
+  await expect(page.getByRole("heading", { level: 1, name: SHOP.name })).toBeVisible();
+  await expect(page.getByText("Basins for every home").first()).toBeVisible();
+  const primary = await page.locator(".shop-scope").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--shop-primary").trim());
+  expect(primary).toBe("#B0175E");
+  await page.getByText("Do you deliver?").click();
+  await expect(page.getByText("Yes, by boda anywhere in Kampala.")).toBeVisible();
+
+  await page.screenshot({ path: "test-results/storefront-shop-desktop.png", fullPage: true });
+
+  await page.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: PRODUCT })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "In stock" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Order on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
+  await page.getByRole("button", { name: "Blue" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Sold out" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Order on WhatsApp" })).toHaveCount(0);
+  await page.screenshot({ path: "test-results/storefront-product-desktop.png", fullPage: true });
+
+  // On a phone, nothing scrolls sideways.
+  await page.setViewportSize({ width: 393, height: 852 });
+  for (const [name, path] of [["shop", `/s/${SHOP.slug}`], ["product", page.url()]]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await page.screenshot({ path: `test-results/storefront-${name}-393.png`, fullPage: true });
+  }
+
+  // And the marketplace's search finds it.
+  await page.goto(`/search?q=${encodeURIComponent(PRODUCT)}`);
+  await expect(page.getByRole("heading", { name: /1 result for/ })).toBeVisible();
 });
 
 test("the Admin answers the request and takes a product down", async ({ page }) => {
