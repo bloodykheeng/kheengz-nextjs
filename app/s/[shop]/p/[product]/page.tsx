@@ -3,11 +3,24 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProductView from "@/components/storefront/ProductView";
 import { ProductSkeleton } from "@/components/storefront/Skeletons";
-import { getProduct } from "@/lib/storefront/data";
+import { getMarketHome, getProduct, PLACEHOLDER } from "@/lib/storefront/data";
 import { shopUrl } from "@/lib/storefront/links";
 import type { StoreProduct } from "@/services/types/storefront";
 
 type Props = { params: Promise<{ shop: string; product: string }> };
+
+/**
+ * The whole page is static: built at the first visit to its address and kept until the API says it changed
+ * (docs/storefront.md). The first visit waits for it instead of streaming, so an address with no product answers a
+ * real 404, not a 200 with "noindex" (Next's streaming guide, "Status codes").
+ */
+export const ensureStatic = "navigation";
+
+/** The marketplace's newest products are built ahead; the rest at their first visit. */
+export async function generateStaticParams() {
+  const products = (await getMarketHome()).new_in.map((p) => ({ shop: p.shop.slug, product: p.slug }));
+  return products.length > 0 ? products : [{ shop: PLACEHOLDER, product: PLACEHOLDER }];
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shop, product: slug } = await params;

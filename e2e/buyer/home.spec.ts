@@ -36,3 +36,15 @@ test("an unknown page says so and offers the way home", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
 });
+
+test("a shop or product that is not there answers 404, so search engines drop it", async ({ page }) => {
+  // Shop and product pages are static and wait for their first build, so the status is decided before anything
+  // is sent (docs/storefront.md). Production behaviour: `next dev` streams every page.
+  test.skip(process.env.E2E_PRODUCTION !== "1", "Needs the production build (next build && next start, E2E_PRODUCTION=1).");
+
+  for (const path of ["/s/no-such-shop", "/s/no-such-shop/p/a-basin"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  }
+});

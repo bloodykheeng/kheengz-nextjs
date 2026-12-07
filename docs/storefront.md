@@ -32,21 +32,55 @@ share buttons) is the short form on the shop's address, `https://homenest.kheeng
 
 ## Data: cached on the Next server
 
-Every read is in `lib/storefront/data.ts`, each a `"use cache"` function keyed by its arguments:
+Every read is in `lib/storefront/data.ts`, each a `"use cache"` function keyed by its arguments and tagged:
 
-| Reads | Lifetime | Why |
+| Reads | Tags | Timed refresh (the fallback) |
 | --- | --- | --- |
-| A shop, its products, a product, a category, search | rebuilt each minute, a browser keeps it 30 seconds (`stale: 30`) | stock and prices are never far behind; read behind `<Suspense>` |
-| The marketplace's home and categories | the `minutes` profile (a browser keeps it 5 minutes) | part of the prerendered App Shell, which takes only entries kept 5 minutes or more |
+| A shop, its products, a product | `storefront`, `shop:<slug>` | rebuilt after 15 minutes at the latest; a browser keeps it 30 seconds |
+| A category, search | `storefront`, `market` | the same |
+| The marketplace's home and categories | `storefront`, `market` | the same, but a browser keeps it 5 minutes (the App Shell takes only entries kept 5 minutes or more) |
 
 A `null` read is the API's 404 and becomes `notFound()`. The marketplace home never fails the build when the API
-is away: it shows empty rows and fills in on the next rebuild. Because a page's address (`params`,
-`searchParams`) is read inside `<Suspense>`, the frame and the loading shapes (`components/storefront/Skeletons.tsx`)
-are shared by every shop and served at once; the shop's own content streams in. A missing shop therefore answers
-200 with a `noindex` tag and the not-found page, since the status has gone out by the time the shop is looked up.
+is away: it shows empty rows and fills in on the next refresh.
 
-The API is not told when a vendor changes their look; the page catches up within a minute. Checkout (step 5)
-checks prices and stock on the API again, so a cached page can never sell what is gone.
+### Fresh after a change
+
+The industry's pattern (Next's own guides, Vercel Commerce, the Platforms starter): cache long, and have the
+source of the data say what changed. When a vendor saves something buyers see, the API queues its
+`RefreshStorefront` job once the change is committed (kheengz-laravel `docs/storefront.md`), and the job posts the
+tags to `app/api/revalidate/route.ts`:
+
+```http
+POST /api/revalidate
+Authorization: Bearer <REVALIDATE_SECRET>
+
+{ "tags": ["market", "shop:homenest"] }
+```
+
+The route checks the secret in constant time, takes only the three tag shapes above, and calls
+`revalidateTag(tag, "max")`, the profile Next recommends: the next visitor gets the old page once while the new
+one is built, so no visit ever waits on a rebuild. A product renamed on the dashboard shows on the second visit,
+about a second later. The timed refresh stays as the fallback for a call that never arrived (the web app down when
+the job ran). Checkout (step 5) checks prices and stock on the API again, so even an old page can never sell what
+is gone.
+
+`REVALIDATE_SECRET` (server only, 32 characters or more) is the API's `STOREFRONT_REVALIDATE_SECRET`. One Next
+server keeps its cache in memory and on disk; if the web app ever runs on several servers, a shared
+`cacheHandlers` store is needed so a refresh reaches them all (Next's "How revalidation works" guide).
+
+### Real 404s
+
+A status code goes out with the first byte, so a page that streams has already said 200 when it finds the shop
+missing; Next then adds `noindex` instead (Next's streaming guide, "Status codes"). The shop's homepage and the
+product page therefore export `ensureStatic = "navigation"`: they are static pages built at the first visit to
+their address and kept until refreshed, and that first visit waits for the build instead of streaming. A shop or
+product that is not there answers a real **404**. `generateStaticParams` builds the marketplace's shops and newest
+products ahead; on a new installation with none it returns a placeholder address that renders as not found
+without asking the API (Next's "empty generateStaticParams" guide).
+
+The lists that read sort and page from the address (`/c/<category>`, `/search`, a shop's sections and search) stream,
+so an unknown category or section shows the not-found page with `noindex`, which search engines also drop. The
+frame and the loading shapes (`components/storefront/Skeletons.tsx`) are shared by every shop and served at once.
 
 ## A shop's look on the page
 
@@ -100,3 +134,10 @@ The vendor journey (`e2e/buyer/vendor-journey.spec.ts`) dresses the shop (a refu
 tagline, a Questions block moved up), then opens it as a buyer: the shop's colour on the page, the question
 answered, the product's stock per colour, the WhatsApp order link, no sideways scroll at 393 px, and the
 marketplace's search. It saves screenshots of the shop and product pages, desktop and phone, in `test-results/`.
+
+`e2e/buyer/home.spec.ts` checks that a missing shop and a missing product answer 404. That is production behaviour
+(`next dev` streams every page), so it runs only against a production build: `E2E_PRODUCTION=1`
+(`docs/e2e-testing.md`).
+
+For a full shop to look at locally, `php artisan db:seed --class=DemoShopSeeder` in the API opens Home Nest Demo
+at `/s/demo` with eight products, photos and stock.

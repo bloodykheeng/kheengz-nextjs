@@ -16,6 +16,15 @@ npx playwright test e2e/admin/dashboard.spec.ts  # one file
 npx playwright test --ui                         # watch it run
 ```
 
+**Against a production build**, before a step is committed: some behaviour exists only there (a missing shop's real
+404, pages kept in the cache and refreshed by the API). `.env.production` is empty on a machine, so load the local
+values first, and run the queue worker so the API's refreshes arrive:
+
+```bash
+set -a && . ./.env.development && set +a && npx next build && npx next start -p 3000
+E2E_PRODUCTION=1 npx playwright test            # in a second terminal
+```
+
 Point it elsewhere with `E2E_BASE_URL` (the web app) and `E2E_API_URL` (the API, up to `/api`).
 Accounts default to the seeded Admin (`admin@kheengz.com` / `Kheengz@2026`); override with
 `E2E_ADMIN_EMAIL` and `E2E_PASSWORD`. If Playwright was just updated, `npx playwright install chromium` first.
