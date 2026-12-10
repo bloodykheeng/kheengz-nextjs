@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -24,4 +25,17 @@ export function verificationCodeFor(email: string): string {
 export function freshNin(): string {
   const tail = `${Date.now()}`.slice(-10) + "XY";
   return `CM${tail}`;
+}
+
+/**
+ * The 6-digit code last texted to this phone (digits with the country code, 2567...). Locally SMS_DRIVER=log
+ * writes each SMS to storage/logs/laravel.log as `[SMS to 256...] ...` (App\Services\SmsSender), so the code is
+ * read from the end of that file, as the buyer would read it off their phone.
+ */
+export function smsCodeFor(phone: string): string {
+  const log = readFileSync(path.join(LARAVEL, "storage/logs/laravel.log"), "utf8");
+  const sent = [...log.matchAll(new RegExp(`\\[SMS to ${phone}\\] Your Kheengz code is (\\d{6})`, "g"))];
+  const code = sent.at(-1)?.[1];
+  if (!code) throw new Error(`No code texted to ${phone} in laravel.log (is SMS_DRIVER=log?)`);
+  return code;
 }

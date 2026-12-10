@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { freshNin, verificationCodeFor } from "../helpers/laravel";
+import { freshNin, smsCodeFor, verificationCodeFor } from "../helpers/laravel";
 import { solidPng } from "../helpers/png";
 
 /**
@@ -8,8 +8,10 @@ import { solidPng } from "../helpers/png";
  * shop, choose where it is paid and send it for review. Then the Admin approves the vendor and the
  * shop, and the shop is Active. The seller lists a product with options and a photo and puts it on
  * sale, asking for a missing category on the way, and receives stock; dresses the shop (colours,
- * tagline, a Questions block) and a buyer finds it on the storefront, picks a colour and can order;
- * the Admin adds the category and takes the product down. The throwaway e2e-… account and its vendor go at teardown.
+ * tagline, a Questions block) and a buyer finds it on the storefront, picks a colour and can order.
+ * The seller delivers across Kampala; a buyer on a phone orders two through the cart and checkout (code
+ * by SMS), the shop confirms, sends it out with a new rider and marks it delivered, and the buyer tracks
+ * it. The Admin adds the category and takes the product down. The throwaway e2e-… account and its vendor go at teardown.
  */
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@kheengz.com";
 const PASSWORD = process.env.E2E_PASSWORD ?? "Kheengz@2026";
@@ -18,6 +20,8 @@ const SELLER = { name: "Aisha Nakato", email: `e2e-seller-${stamp}@example.com`,
 const SHOP = { name: `E2E Basins ${stamp}`, slug: `e2e-basins-${stamp}` };
 const PRODUCT = `Round Basin ${stamp}`;
 const REQUESTED = `Water filters ${stamp}`;
+// A buyer's phone of their own each run, so the code limits per phone never carry over.
+const BUYER = { name: "Grace Atim", phone: `0772${stamp.slice(-6)}` };
 
 test.describe.configure({ mode: "serial" });
 
@@ -229,10 +233,11 @@ test("the seller dresses the shop and a buyer finds it, picks a colour and can o
   await page.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: PRODUCT })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "In stock" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Order on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
+  await expect(page.getByRole("button", { name: "Buy now" })).toBeVisible();
+  await expect(page.getByRole("link", { name: `Ask ${SHOP.name} on WhatsApp` })).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
   await page.getByRole("button", { name: "Blue" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Sold out" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Order on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Buy now" })).toHaveCount(0);
   await page.screenshot({ path: "test-results/storefront-product-desktop.png", fullPage: true });
 
   // On a phone, nothing scrolls sideways.
@@ -246,6 +251,84 @@ test("the seller dresses the shop and a buyer finds it, picks a colour and can o
   // And the marketplace's search finds it.
   await page.goto(`/search?q=${encodeURIComponent(PRODUCT)}`);
   await expect(page.getByRole("heading", { name: /1 result for/ })).toBeVisible();
+});
+
+test("a buyer on a phone orders through the cart, the shop delivers it, and the buyer tracks it", async ({ page, browser }) => {
+  // The seller delivers everywhere in Kampala, on the region's terms.
+  await signIn(page, SELLER.email, "Basins2026");
+  await page.goto("/dashboard/shops");
+  await openRow(page, new RegExp(SHOP.name));
+  await page.getByRole("link", { name: "Delivery" }).click();
+  await expect(page.getByRole("heading", { name: "Delivery", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Deliver to all here" }).first().click();
+  await expect(page.getByText(/^Kampala \((\d+) of \1\)$/)).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).first().click();
+  await page.getByRole("dialog", { name: "Save delivery?" }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Delivery saved.")).toBeVisible();
+
+  // The buyer, on a phone with no account: two red basins into the cart, then checkout.
+  const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+  const buyer = await phone.newPage();
+  await buyer.goto(`/s/${SHOP.slug}`);
+  await buyer.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
+  await buyer.getByRole("button", { name: "Red" }).click();
+  await buyer.getByLabel("Quantity").fill("2");
+  await buyer.getByRole("button", { name: "Add to cart" }).click();
+  await expect(buyer.getByText("Added to your cart.")).toBeVisible();
+  await expect(buyer.getByRole("link", { name: "Cart, 1 item" }).first()).toBeVisible();
+  await buyer.getByRole("link", { name: "View cart" }).click();
+  await expect(buyer.getByRole("heading", { name: SHOP.name })).toBeVisible();
+  expect(await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await buyer.getByRole("link", { name: "Check out" }).click();
+
+  await buyer.getByLabel("Your phone number").fill(BUYER.phone);
+  await buyer.getByRole("button", { name: "Send code" }).click();
+  await expect(buyer.getByLabel(/^Enter the code we sent to/)).toBeVisible(); // sent: the API has logged it
+  await buyer.getByLabel(/^Enter the code we sent to/).fill(smsCodeFor(`256${BUYER.phone.slice(1)}`));
+  await buyer.getByRole("button", { name: "Confirm", exact: true }).click();
+  await buyer.getByRole("combobox", { name: /^Your area/ }).selectOption({ label: "Ntinda" });
+  await buyer.getByLabel(/^Street, building or landmark/).fill("Plot 4, Ntinda Road, blue gate");
+  await expect(buyer.getByRole("radio", { name: /Deliver to me/ })).toBeChecked();
+  await buyer.getByLabel(/^Your name/).fill(BUYER.name);
+  expect(await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await buyer.screenshot({ path: "test-results/checkout-393.png", fullPage: true });
+  await buyer.getByRole("button", { name: /^Place order, UGX/ }).click();
+
+  await expect(buyer.getByRole("heading", { name: "Thank you, Grace." })).toBeVisible();
+  const number = new URL(buyer.url()).pathname.split("/").pop()!;
+  expect(number).toMatch(/^KZ\d+$/);
+  await expect(buyer.getByRole("link", { name: "Cart", exact: true }).first()).toBeVisible(); // the cart emptied
+
+  // The shop: confirm, send out with a rider added on the spot, delivered.
+  await page.goto("/dashboard/orders");
+  await openRow(page, `${number}-1`);
+  await page.getByRole("button", { name: "Confirm order" }).click();
+  await page.getByRole("dialog", { name: `Confirm order: ${number}-1?` }).getByRole("button", { name: "Confirm order" }).click();
+  await expect(page.getByText(`${number}-1 is Confirmed.`)).toBeVisible();
+  await page.getByRole("button", { name: "Send out" }).click();
+  const send = page.getByRole("dialog", { name: `Send out ${number}-1` });
+  // A new vendor has no riders yet, so the dialog asks for one straight away (no list to pick from).
+  await expect(send.locator(".p-dropdown")).toHaveCount(0);
+  await send.getByLabel(/^Rider's name/).fill("Musa Kato");
+  await send.getByLabel(/^Rider's phone/).fill("0700 123456");
+  await send.getByRole("button", { name: "Send out" }).click();
+  await expect(page.getByText(`${number}-1 is Out for delivery.`)).toBeVisible();
+  await page.getByRole("button", { name: "Delivered" }).click();
+  await page.getByRole("dialog", { name: `Delivered: ${number}-1?` }).getByRole("button", { name: "Delivered" }).click();
+  await expect(page.getByText(`${number}-1 is Delivered.`)).toBeVisible();
+  await page.goto("/dashboard/riders");
+  await expect(page.getByRole("row").filter({ hasText: "Musa Kato" })).toContainText("1");
+
+  // Anyone with the number and phone can track it; the street stays hidden.
+  const stranger = await browser.newContext({ viewport: { width: 393, height: 852 } });
+  const track = await stranger.newPage();
+  await track.goto(`/track?order=${number}`);
+  await track.getByLabel("Phone number used").fill(BUYER.phone);
+  await track.getByRole("button", { name: "Track" }).click();
+  await expect(track.getByText("Delivered. Thank you for buying.")).toBeVisible();
+  await expect(track.getByText("Plot 4, Ntinda Road")).toHaveCount(0);
+  await stranger.close();
+  await phone.close();
 });
 
 test("the Admin answers the request and takes a product down", async ({ page }) => {
