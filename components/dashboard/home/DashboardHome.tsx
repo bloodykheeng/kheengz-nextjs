@@ -29,7 +29,7 @@ const SHORTCUTS: Shortcut[] = [
   { href: "/dashboard/users", label: "Users", body: "Add Admins, Staff and vendors, and turn accounts on or off.", icon: "pi-users", permission: "view users" },
   { href: "/dashboard/catalogue/requests", label: "Category requests", body: "Shops asking for a category the tree lacks.", icon: "pi-inbox", permission: "manage catalogue" },
   { href: "/dashboard/catalogue/categories", label: "Categories", body: "The marketplace's tree and what buyers filter by.", icon: "pi-sitemap", permission: "manage catalogue" },
-  { href: "/dashboard/delivery-areas", label: "Delivery areas", body: "The places shops can deliver to, by region.", icon: "pi-map-marker", permission: "manage delivery areas" },
+  { href: "/dashboard/delivery-areas", label: "Delivery areas", body: "The places shops deliver to, from country down to village.", icon: "pi-map-marker", permission: "manage delivery areas" },
   { href: "/dashboard/platform-settings", label: "Platform settings", body: "Commission, fees, debt limits, ways to pay.", icon: "pi-sliders-h", permission: "manage settings" },
   { href: "/dashboard/roles", label: "Roles & permissions", body: "Choose what each role may see and do.", icon: "pi-shield", permission: "manage roles" },
   { href: "/dashboard/audit-trail", label: "Audit trail", body: "Who changed what, when, and from where.", icon: "pi-history", permission: "view activity logs" },

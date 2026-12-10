@@ -379,6 +379,21 @@ Proved for categories by [e2e/admin/categories.spec.ts](../e2e/admin/categories.
   (`Upload | Link`), shows only that field, and clears the other when the choice changes, so both are never sent.
 - A switch sits in `SwitchRow` (label left, switch right, `shrink-0`), never loose in a flex row where it can be
   squeezed out of shape.
+- Checked against [Cloudscape's filter persistence pattern](https://cloudscape.design/patterns/general/filter-patterns/filter-persistence-in-collection-views/)
+  (update the address on every change to a view; a bad value in a shared link falls back to the default; nothing
+  sensitive in it) and the [W3C combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) for
+  pickers that search the server (`aria-controls`, `aria-activedescendant`, arrows, Enter, Escape, a polite
+  status for "Looking..." and "No place called ...": `components/storefront/orders/PlaceSearch.tsx`).
+
+## 27. Places: a tree read a level or a search at a time
+
+- **Never the whole list.** Uganda alone is 84,572 places. The Admin's page opens a level (`?in=`), searches every
+  level (`?search=`, best match first: the name, then names starting with it), and shows where each match is.
+- **Pickers search the server.** `DeliveryAreaPicker` (dashboards, InfiniteSelect) and `PlaceSearch` (checkout,
+  Tailwind) ask 20 at a time as the reader types. Each option names its level and where it is
+  (`placeWhere`: "Parish in Nakawa division, Kampala"), since eleven places are called Ntinda.
+- **A shop's terms are a paged list**, one place at a time in a dialog, ticked rows removed together; a missing place
+  is asked for ("Ask for a place") and answered on Place requests (Setup).
 
 ## Checking it
 

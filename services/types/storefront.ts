@@ -114,10 +114,12 @@ export interface StoreLocation {
 /** Storefront::shop(). */
 export interface StoreShop extends ShopCard {
   description: string | null;
+  /** The business day it began (D42), "2019-03-01". */
+  in_business_since: string | null;
   sections: (SectionLink & { photo_url: string | null; products_count: number })[];
   locations: StoreLocation[];
-  /** How orders reach buyers (docs/orders.md): collection, and the areas it delivers to. */
-  delivery: { allows_pickup: boolean; areas: { name: string; region: string | null; fee: number; usual_time: string; pay_on_delivery: boolean }[] };
+  /** Whether buyers may collect. Delivery to a place is priced at checkout, by the shop's nearest terms (D42). */
+  delivery: { allows_pickup: boolean };
   home: HomeBlock[];
 }
 

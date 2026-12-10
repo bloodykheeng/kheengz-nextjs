@@ -13,7 +13,8 @@ import { removeFromCart, useCart } from "@/lib/storefront/cart";
 import { visitSource } from "@/components/storefront/VisitSource";
 import { newUlid } from "@/lib/ulid";
 import type { Gateway } from "@/services/types/money";
-import type { AreaRegion, BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, QuoteShop, ShopChoice } from "@/services/types/orders";
+import PlaceSearch from "@/components/storefront/orders/PlaceSearch";
+import type { BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, QuoteShop, ShopChoice } from "@/services/types/orders";
 
 const field = "min-h-12 w-full rounded-(--shop-radius-control) border border-black/15 bg-white px-3 text-base outline-none focus:border-(--shop-primary) focus:ring-2 focus:ring-(--shop-primary)/25";
 
@@ -81,7 +82,8 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   const last = profile?.addresses[0] ?? null;
   const [checkoutId] = useState(newUlid);
   const [addressId, setAddressId] = useState<string | "new">(last?.id ?? "new");
-  const [areaId, setAreaId] = useState<string | null>(last?.delivery_area_id ?? null);
+  const [area, setArea] = useState<{ id: string; label: string } | null>(last ? { id: last.delivery_area_id, label: last.area } : null);
+  const areaId = area?.id ?? null;
   const [street, setStreet] = useState(last?.street ?? "");
   const [directions, setDirections] = useState(last?.directions ?? "");
   const [name, setName] = useState(profile?.name ?? "");
@@ -102,7 +104,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
     const saved = profile?.addresses[0];
     if (saved && !areaId && !street) {
       setAddressId(saved.id);
-      setAreaId(saved.delivery_area_id);
+      setArea({ id: saved.delivery_area_id, label: saved.area });
       setStreet(saved.street ?? "");
       setDirections(saved.directions ?? "");
     }
@@ -110,7 +112,6 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
     if (profile && !email) setEmail(profile.email ?? "");
   }
 
-  const areas = useQuery({ queryKey: ["delivery-areas"], queryFn: buyerApi.deliveryAreas, staleTime: 5 * 60_000 });
   const quote = useQuery({
     queryKey: ["quote", lines, areaId, choices],
     queryFn: () => buyerApi.quote(lines, areaId, choices),
@@ -133,7 +134,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
     setAddressId(id);
     const saved = profile?.addresses.find((a) => a.id === id);
     if (saved) {
-      setAreaId(saved.delivery_area_id);
+      setArea({ id: saved.delivery_area_id, label: saved.area });
       setStreet(saved.street ?? "");
       setDirections(saved.directions ?? "");
     }
@@ -185,7 +186,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
         )}
         {(addressId === "new" || !profile?.addresses.length) && (
           <div className="grid gap-3">
-            <AreaSelect regions={areas.data ?? []} value={areaId} onChange={setAreaId} loading={areas.isPending} />
+            <PlaceSearch value={area} onChange={(p) => setArea(p ? { id: p.id, label: p.label } : null)} />
             <label className="block text-sm font-semibold">Street, building or landmark{delivering && <span className="text-red-700"> *</span>}
               <input value={street} onChange={(e) => setStreet(e.target.value)} maxLength={160} placeholder="Plot 4, Ntinda Road, blue gate" className={`${field} mt-1 font-normal`} autoComplete="street-address" aria-invalid={!!error?.field("street")} />
             </label>
@@ -272,21 +273,6 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   );
 }
 
-
-function AreaSelect({ regions, value, onChange, loading }: { regions: AreaRegion[]; value: string | null; onChange: (id: string | null) => void; loading: boolean }) {
-  return (
-    <label className="block text-sm font-semibold">Your area
-      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} disabled={loading} className={`${field} mt-1 font-normal`}>
-        <option value="">{loading ? "Loading areas..." : "Choose your area"}</option>
-        {regions.map((r) => (
-          <optgroup key={r.id} label={r.name}>
-            {r.areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </optgroup>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 function Choice({ name, checked, onChange, title, detail, disabled = false, aside }: { name: string; checked: boolean; onChange: () => void; title: string; detail?: string | null; disabled?: boolean; aside?: ReactNode }) {
   return (

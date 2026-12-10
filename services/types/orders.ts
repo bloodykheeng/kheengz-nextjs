@@ -34,39 +34,82 @@ export type OrderSummary = "Awaiting payment" | "In progress" | "Completed" | "C
 
 // ── Delivery areas ────────────────────────────────────────────────────────────
 
-/** GET public/delivery-areas: active regions and their active areas. */
-export interface AreaRegion {
+/** GET public/delivery-areas?search=: a place a buyer can choose, named as they read it ("Ntinda, Nakawa division, Kampala"). */
+export interface PlaceOption {
   id: string;
   name: string;
-  areas: { id: string; name: string }[];
+  level: string;
+  label: string;
 }
 
-/** GET delivery-areas (dashboard): every region and area, with how many shops deliver there. */
+/** A place on Kheengz's one list (D42): a tree as deep as each country needs, read a level or a search at a time. */
 export interface DeliveryArea {
   id: string;
   parent_id: string | null;
   name: string;
-  sort_order: number;
+  /** Its level, as its country names it: Country, Region, District, Parish. */
+  level: string;
+  latitude: string | null;
+  longitude: string | null;
   is_active: boolean;
-  shops_count: number | null;
+  /** With its page's lineage: 1 for a country. */
+  depth?: number;
+  label?: string;
+  /** Top first, for the trail. */
+  ancestors?: { id: string; name: string }[];
+  places_count?: number;
+  shops_count?: number;
   updated_at: string | null;
-  areas?: DeliveryArea[];
+}
+
+/** GET delivery-areas/{id}: the place, and what places inside it are usually called. */
+export interface DeliveryAreaDetail {
+  data: DeliveryArea;
+  child_level: string | null;
+}
+
+/** A shop's terms on a place, covering everything under it; the nearest place with terms wins (D42). */
+export interface ShopDeliveryArea {
+  id: string;
+  delivery_area_id: string;
+  /** False: not delivered here, though a place above it is. */
+  delivers: boolean;
+  fee: number | null;
+  usual_time: string | null;
+  allows_pay_on_delivery: boolean;
+  pay_on_delivery_up_to: number | null;
+  place?: { id: string; name: string; level: string; label: string; is_active: boolean };
+  updated_at: string | null;
 }
 
 /** GET/PUT shops/{shop}/delivery. */
-export interface ShopDeliveryArea {
-  delivery_area_id: string;
-  name?: string;
-  region?: string | null;
-  fee: number;
-  usual_time: string;
-  allows_pay_on_delivery: boolean;
-  pay_on_delivery_up_to: number | null;
-}
-
 export interface ShopDelivery {
   allows_pickup: boolean;
-  areas: ShopDeliveryArea[];
+  places_count: number;
+  delivering_count: number;
+  max_places: number;
+}
+
+export type DeliveryAreaRequestStatus = "Pending" | "Added" | "Declined";
+export const DELIVERY_AREA_REQUEST_STATUSES: DeliveryAreaRequestStatus[] = ["Pending", "Added", "Declined"];
+
+/** A shop asking for a place the list lacks (D42). */
+export interface DeliveryAreaRequest {
+  id: string;
+  shop_id: string;
+  name: string;
+  parent_id: string;
+  note: string | null;
+  status: DeliveryAreaRequestStatus;
+  delivery_area_id: string | null;
+  answer: string | null;
+  decided_at: string | null;
+  created_at: string;
+  shop?: { id: string; name: string };
+  parent?: { id: string; name: string; level: string; label: string };
+  area?: { id: string; name: string; label: string } | null;
+  created_by?: { id: string; name: string } | null;
+  decided_by?: { id: string; name: string } | null;
 }
 
 export interface Rider {

@@ -2,187 +2,396 @@
 
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
+import type { AxiosError } from "axios";
 import { Button } from "primereact/button";
-import { Checkbox } from "primereact/checkbox";
 import { InputNumber } from "primereact/inputnumber";
 import { InputText } from "primereact/inputtext";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { InputTextarea } from "primereact/inputtextarea";
+import { SelectButton } from "primereact/selectbutton";
+import type { DataTablePageEvent } from "primereact/datatable";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PageError from "@/components/common/PageError";
-import { confirmAction } from "@/components/dashboard/ConfirmAction";
+import { Dialog } from "@/components/common/Dialog";
+import { confirmAction, confirmSubmit } from "@/components/dashboard/ConfirmAction";
 import { ListPageSkeleton } from "@/components/dashboard/RecordSkeleton";
-import { Card, PageHeader, SwitchRow } from "@/components/dashboard/ui";
+import PrimeReactDataTable, { createAction, editAction, type ToolbarAction } from "@/components/dashboard/tables/PrimeReactDataTable";
+import { Card, Field, PageHeader, StatusTag, SwitchRow } from "@/components/dashboard/ui";
+import DeliveryAreaPicker from "@/components/dashboard/delivery/DeliveryAreaPicker";
 import { useBreadcrumbTitle } from "@/contexts/BreadcrumbContext";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
+import { useListParams } from "@/hooks/useListParams";
 import { usePermissions } from "@/hooks/usePermissions";
-import { getDeliveryAreas, getShopDelivery, saveShopDelivery } from "@/services/orders/orders-service";
+import { useResetOnOpen, useResetWhen } from "@/hooks/useResetOnOpen";
+import { dateTime, placeWhere, ugx } from "@/lib/format";
+import type { ApiErrorBody } from "@/lib/validation";
+import {
+  addShopDeliveryArea,
+  getDeliveryAreaRequests,
+  getShopDelivery,
+  getShopDeliveryAreas,
+  removeShopDeliveryAreas,
+  requestDeliveryArea,
+  saveShopPickup,
+  updateShopDeliveryArea,
+} from "@/services/orders/orders-service";
 import { getShop } from "@/services/vendors/vendors-service";
 import type { DeliveryArea, ShopDelivery, ShopDeliveryArea } from "@/services/types/orders";
 
 const CATALOGUE_CLOSED = new Set(["Rejected", "Closed"]);
-type Terms = Omit<ShopDeliveryArea, "delivery_area_id" | "name" | "region">;
-const DEFAULT_TERMS: Terms = { fee: 5000, usual_time: "Same day", allows_pay_on_delivery: true, pay_on_delivery_up_to: null };
+type ChosenPlace = Pick<DeliveryArea, "id" | "name" | "label">;
+
+/** The first message of a failed save, for a dialog that shows its own error. */
+function firstError(e: AxiosError<ApiErrorBody>): string {
+  const errors = e.response?.data?.errors;
+  return (errors && Object.values(errors)[0]?.[0]) || e.response?.data?.message || "That did not work. Try again.";
+}
 
 /**
- * How a shop gets orders to buyers (docs/orders.md): whether buyers may collect, and, region by region, the areas it
- * delivers to with the fee, the usual time and whether the buyer may pay the rider (up to a limit). Areas come from
- * Kheengz's one list; a shop ticks the ones it serves. Saved whole.
+ * How a shop gets orders to buyers (D42, docs/orders.md): whether buyers may collect, and its terms on places. Terms on
+ * a place cover everything under it ("Kampala" covers every village in Kampala); the nearest place with terms wins, so
+ * a village can cost more than its district, or be left out. Terms are a paged list, one place at a time. A place
+ * missing from the list is asked for, and the Admin adds it.
  */
 export default function ShopDeliveryEditor() {
   const { id } = useParams<{ id: string }>();
   const shop = useQuery({ queryKey: ["shop", id], queryFn: () => getShop(id) });
   useBreadcrumbTitle(shop.data?.name);
   const delivery = useQuery({ queryKey: ["shop-delivery", id], queryFn: () => getShopDelivery(id) });
-  const areas = useQuery({ queryKey: ["delivery-areas"], queryFn: getDeliveryAreas });
-
-  if (shop.isPending || delivery.isPending || areas.isPending) return <ListPageSkeleton padded={false} />;
-  const error = shop.error ?? delivery.error ?? areas.error;
-  if (error || !shop.data || !delivery.data || !areas.data) return <PageError error={error} retry={() => { void delivery.refetch(); void areas.refetch(); }} homeHref="/dashboard/shops" />;
-
-  // The editor opens with what is saved; after a save it opens again with the answer.
-  return <Editor key={JSON.stringify(delivery.data)} shopId={id} shopName={shop.data.name} shopStatus={shop.data.status} saved={delivery.data} regions={areas.data} />;
-}
-
-function Editor({ shopId, shopName, shopStatus, saved, regions }: { shopId: string; shopName: string; shopStatus: string; saved: ShopDelivery; regions: DeliveryArea[] }) {
-  const toast = usePrimeReactToast();
-  const queryClient = useQueryClient();
   const { can } = usePermissions();
-  const editable = can("run shops") && !can("view vendors") && !CATALOGUE_CLOSED.has(shopStatus);
-  const [pickup, setPickup] = useState(saved.allows_pickup);
-  const [served, setServed] = useState<Map<string, Terms>>(() => new Map(saved.areas.map((a) => [a.delivery_area_id, { fee: a.fee, usual_time: a.usual_time, allows_pay_on_delivery: a.allows_pay_on_delivery, pay_on_delivery_up_to: a.pay_on_delivery_up_to }])));
-  const [dirty, setDirty] = useState(false);
 
-  const change = (next: Map<string, Terms>) => {
-    setServed(next);
-    setDirty(true);
-  };
-  const toggle = (areaId: string, on: boolean, defaults: Terms) => {
-    const next = new Map(served);
-    if (on) next.set(areaId, defaults);
-    else next.delete(areaId);
-    change(next);
-  };
-  const setTerms = (areaId: string, terms: Partial<Terms>) => {
-    const next = new Map(served);
-    const current = next.get(areaId);
-    if (current) next.set(areaId, { ...current, ...terms });
-    change(next);
-  };
+  if (shop.isPending || delivery.isPending) return <ListPageSkeleton padded={false} />;
+  const error = shop.error ?? delivery.error;
+  if (error || !shop.data || !delivery.data) return <PageError error={error} retry={() => { void shop.refetch(); void delivery.refetch(); }} homeHref="/dashboard/shops" />;
 
-  const save = useMutation({
-    mutationFn: () => saveShopDelivery(shopId, { allows_pickup: pickup, areas: Array.from(served, ([delivery_area_id, t]) => ({ delivery_area_id, ...t })) }),
-    onSuccess: async (response) => {
-      queryClient.setQueryData(["shop-delivery", shopId], response.data);
-      toast.success(response.message);
-    },
-  });
-  const missingTime = Array.from(served.values()).some((t) => !t.usual_time.trim());
-
+  const editable = can("run shops") && !can("view vendors") && !CATALOGUE_CLOSED.has(shop.data.status);
   return (
     <div className="space-y-5">
       <PageHeader
         title="Delivery"
-        back={{ href: `/dashboard/shops/${shopId}`, label: shopName }}
-        subtitle={`Where ${shopName} delivers, for how much, and whether buyers may collect. Buyers see this at checkout.`}
-        actions={editable && (
-          <Button icon="pi pi-check" label="Save" disabled={!dirty || missingTime || (!pickup && served.size === 0)} loading={save.isPending}
-            onClick={() => confirmAction({ header: "Save delivery?", message: `${served.size} ${served.size === 1 ? "area" : "areas"}${pickup ? ", and buyers may collect" : ", no collection"}. Checkout uses it at once.`, acceptLabel: "Save", accept: () => save.mutateAsync() })} />
-        )}
+        back={{ href: `/dashboard/shops/${id}`, label: shop.data.name }}
+        subtitle={`Where ${shop.data.name} delivers, for how much, and whether buyers may collect. Buyers see this at checkout.`}
       />
-      {!pickup && served.size === 0 && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Deliver to at least one area, or let buyers collect: otherwise nobody can order.</p>}
-
-      <Card title="Collection">
-        <SwitchRow label="Buyers may collect" hint="From your default location, free, paying when they collect." checked={pickup} disabled={!editable} onChange={(on) => { setPickup(on); setDirty(true); }} />
-      </Card>
-
-      {regions.filter((r) => r.is_active).map((region) => (
-        <Region key={region.id} region={region} served={served} editable={editable} toggle={toggle} setTerms={setTerms} change={change} />
-      ))}
+      {!delivery.data.allows_pickup && delivery.data.delivering_count === 0 && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Deliver to at least one place, or let buyers collect: otherwise nobody can order.</p>
+      )}
+      <Collection shopId={id} summary={delivery.data} editable={editable} />
+      <Terms shopId={id} summary={delivery.data} editable={editable} />
+      <PlaceRequests shopId={id} editable={editable} />
     </div>
   );
 }
 
-/** The terms most of a region's areas share, so one changed area does not become the region's starting point. */
-function commonTerms(list: Terms[]): Terms {
-  const counts = new Map<string, { terms: Terms; n: number }>();
-  for (const terms of list) {
-    const key = JSON.stringify(terms);
-    const seen = counts.get(key);
-    counts.set(key, { terms, n: (seen?.n ?? 0) + 1 });
-  }
-  let best: { terms: Terms; n: number } | undefined;
-  for (const entry of counts.values()) if (!best || entry.n > best.n) best = entry;
-  return best ? { ...best.terms } : DEFAULT_TERMS;
+function Collection({ shopId, summary, editable }: { shopId: string; summary: ShopDelivery; editable: boolean }) {
+  const toast = usePrimeReactToast();
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: (on: boolean) => saveShopPickup(shopId, on),
+    onSuccess: (response) => {
+      queryClient.setQueryData(["shop-delivery", shopId], response.data);
+      toast.success(response.message);
+    },
+  });
+
+  return (
+    <Card title="Collection">
+      <SwitchRow
+        label="Buyers may collect"
+        hint="From your default location, free, paying when they collect."
+        checked={summary.allows_pickup}
+        disabled={!editable || save.isPending}
+        onChange={(on) => confirmAction({
+          header: on ? "Let buyers collect?" : "Stop collection?",
+          message: on ? "Checkout offers collection from your default location at once." : "Buyers can then only have orders delivered.",
+          acceptLabel: on ? "Allow" : "Stop",
+          accept: () => save.mutateAsync(on),
+        })}
+      />
+    </Card>
+  );
 }
 
-function Region({ region, served, editable, toggle, setTerms, change }: {
-  region: DeliveryArea;
-  served: Map<string, Terms>;
-  editable: boolean;
-  toggle: (areaId: string, on: boolean, defaults: Terms) => void;
-  setTerms: (areaId: string, terms: Partial<Terms>) => void;
-  change: (next: Map<string, Terms>) => void;
-}) {
-  const areas = (region.areas ?? []).filter((a) => a.is_active);
-  const ticked = areas.filter((a) => served.has(a.id));
-  const [terms, setRegionTerms] = useState<Terms>(() => commonTerms(ticked.map((a) => served.get(a.id)!)));
+/** What a row of terms says, in a line. */
+function termsLine(t: ShopDeliveryArea): string {
+  if (!t.delivers) return "Not delivered, though a place around it is";
+  return `${ugx(t.fee ?? 0)}, ${t.usual_time}`;
+}
 
-  const applyToAll = (onlyTicked: boolean) => {
-    const next = new Map(served);
-    for (const a of onlyTicked ? ticked : areas) next.set(a.id, { ...terms });
-    change(next);
+function payLine(t: ShopDeliveryArea): string {
+  if (!t.delivers) return "";
+  if (!t.allows_pay_on_delivery) return "Pay first";
+  return t.pay_on_delivery_up_to ? `Up to ${ugx(t.pay_on_delivery_up_to)}` : "Any amount";
+}
+
+function Terms({ shopId, summary, editable }: { shopId: string; summary: ShopDelivery; editable: boolean }) {
+  const toast = usePrimeReactToast();
+  const queryClient = useQueryClient();
+  const { page, pageSize, search, first, pushParams, setFilters } = useListParams();
+  const [searchInput, setSearchInput] = useState(search);
+  useResetWhen(search, () => setSearchInput(search));
+  const [selected, setSelected] = useState<ShopDeliveryArea[]>([]);
+  const [editing, setEditing] = useState<ShopDeliveryArea | "new" | null>(null);
+
+  const query = useQuery({
+    queryKey: ["shop-delivery-areas", shopId, page, pageSize, search],
+    queryFn: () => getShopDeliveryAreas(shopId, { "filter[search]": search || undefined, page, per_page: pageSize }),
+    placeholderData: (previous) => previous,
+  });
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["shop-delivery-areas", shopId] }),
+    queryClient.invalidateQueries({ queryKey: ["shop-delivery", shopId] }),
+  ]);
+  const remove = useMutation({
+    mutationFn: (ids: string[]) => removeShopDeliveryAreas(shopId, ids),
+    onSuccess: async (response) => {
+      setSelected([]);
+      await refresh();
+      toast.success(response.message);
+    },
+  });
+  const confirmRemove = (rows: ShopDeliveryArea[]) => confirmAction({
+    header: rows.length === 1 ? `Remove ${rows[0].place?.name}?` : `Remove ${rows.length} places?`,
+    message: "Buyers there then get the terms of the nearest place around it, or no delivery.",
+    acceptLabel: "Remove",
+    danger: true,
+    accept: () => remove.mutateAsync(rows.map((r) => r.id)),
+  });
+
+  const columns = [
+    { field: "place", header: "Place", body: (t: ShopDeliveryArea) => (
+      <span>
+        <span className="block font-medium">{t.place?.name}</span>
+        {t.place && <span className="block text-xs text-(--text-muted)">{placeWhere(t.place)}</span>}
+        {t.place && !t.place.is_active && <span className="block text-xs text-amber-700">Switched off by Kheengz: buyers cannot choose it</span>}
+      </span>
+    ), exportValue: (t: ShopDeliveryArea) => t.place?.label ?? "" },
+    { field: "terms", header: "Terms", body: (t: ShopDeliveryArea) => t.delivers ? <span className="text-sm">{termsLine(t)}</span> : <StatusTag status="Not delivered" raw />, exportValue: termsLine },
+    { field: "pay_on_delivery", header: "Pay on delivery", body: (t: ShopDeliveryArea) => <span className="text-sm">{payLine(t)}</span>, exportValue: payLine },
+  ];
+  const full = summary.places_count >= summary.max_places;
+  const toolbar: ToolbarAction<ShopDeliveryArea>[] = editable ? [
+    ...(full ? [] : [createAction<ShopDeliveryArea>(() => setEditing("new"), "Add a place")]),
+    { key: "remove", label: (rows) => `Remove (${rows.length})`, icon: <span className="pi pi-trash" aria-hidden />, severity: "danger", requiresSelection: true, onClick: (rows) => confirmRemove(rows) },
+  ] : [];
+
+  return (
+    <Card title={`Places (${summary.delivering_count} delivered${summary.places_count > summary.delivering_count ? `, ${summary.places_count - summary.delivering_count} left out` : ""})`}>
+      <p className="mb-3 text-sm text-(--text-secondary)">
+        Terms on a place cover every place in it: set them on a district or town, then add a village only where it differs.
+        {full && ` You have the most places a shop may have (${summary.max_places}). Use bigger places instead.`}
+      </p>
+      <PrimeReactDataTable<ShopDeliveryArea>
+        data={query.data?.data ?? []}
+        columns={columns}
+        loading={query.isPending || query.isPlaceholderData}
+        emptyMessage={search ? "No place of yours matches." : "No places yet. Add the district or town you deliver to."}
+        fileName="Delivery places"
+        headerContent={
+          <form role="search" onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchInput.trim() }); }} className="flex">
+            <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Place name" aria-label="Search your places" className="w-56 rounded-r-none! text-sm" />
+            <Button type="submit" icon="pi pi-search" severity="secondary" outlined className="rounded-l-none!" aria-label="Search" />
+          </form>
+        }
+        pagination={{ total: query.data?.meta.total ?? 0, rows: pageSize, first, onPageChange: (e: DataTablePageEvent) => pushParams({ page: (e.page ?? 0) + 1, pageSize: e.rows }) }}
+        selection={editable ? { selected, onChange: setSelected } : undefined}
+        toolbarActions={toolbar}
+        rowActions={editable ? [
+          editAction<ShopDeliveryArea>((t) => setEditing(t)),
+          { key: "remove", icon: <span className="pi pi-trash" aria-hidden />, tooltip: "Remove", severity: "danger", onClick: (t) => confirmRemove([t]) },
+        ] : []}
+      />
+      <TermsDialog shopId={shopId} editing={editing} onHide={() => setEditing(null)} onSaved={refresh} />
+    </Card>
+  );
+}
+
+type TermsForm = { delivers: boolean; fee: number | null; usual_time: string; allows_pay_on_delivery: boolean; pay_on_delivery_up_to: number | null };
+const NEW_TERMS: TermsForm = { delivers: true, fee: null, usual_time: "Same day", allows_pay_on_delivery: true, pay_on_delivery_up_to: null };
+
+/** Add terms on a place, or change them. A place not delivered keeps no fee or time. */
+function TermsDialog({ shopId, editing, onHide, onSaved }: { shopId: string; editing: ShopDeliveryArea | "new" | null; onHide: () => void; onSaved: () => Promise<unknown> }) {
+  const toast = usePrimeReactToast();
+  const visible = editing !== null;
+  const existing = editing && editing !== "new" ? editing : null;
+  const [place, setPlace] = useState<ChosenPlace | null>(null);
+  const [form, setForm] = useState<TermsForm>(NEW_TERMS);
+  const [error, setError] = useState<string | null>(null);
+  useResetOnOpen(visible, existing?.id ?? "new", () => {
+    setPlace(null);
+    setForm(existing ? {
+      delivers: existing.delivers,
+      fee: existing.fee,
+      usual_time: existing.usual_time ?? "Same day",
+      allows_pay_on_delivery: existing.allows_pay_on_delivery,
+      pay_on_delivery_up_to: existing.pay_on_delivery_up_to,
+    } : NEW_TERMS);
+    setError(null);
+  });
+  const set = (patch: Partial<TermsForm>) => setForm((now) => ({ ...now, ...patch }));
+
+  const save = useMutation({
+    mutationFn: () => {
+      const payload = form.delivers
+        ? { delivers: true, fee: form.fee, usual_time: form.usual_time.trim(), allows_pay_on_delivery: form.allows_pay_on_delivery, pay_on_delivery_up_to: form.allows_pay_on_delivery ? form.pay_on_delivery_up_to : null }
+        : { delivers: false };
+      return existing ? updateShopDeliveryArea(shopId, existing.id, payload) : addShopDeliveryArea(shopId, { ...payload, delivery_area_id: place!.id });
+    },
+    meta: { skipGlobalError: true },
+    onSuccess: async (response) => {
+      await onSaved();
+      toast.success(response.message);
+      onHide();
+    },
+    onError: (e: AxiosError<ApiErrorBody>) => setError(firstError(e)),
+  });
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!existing && !place) return setError("Choose the place.");
+    if (form.delivers && form.fee === null) return setError("Say what delivery costs here (0 for free).");
+    if (form.delivers && !form.usual_time.trim()) return setError('Say how long it usually takes, like "Same day".');
+    confirmSubmit(existing ? "these terms" : "this place", () => save.mutateAsync());
   };
-  const clear = () => {
-    const next = new Map(served);
-    for (const a of areas) next.delete(a.id);
-    change(next);
+
+  const name = existing?.place?.label ?? place?.label;
+  return (
+    <Dialog header={existing ? `Terms for ${existing.place?.name}` : "Add a place"} visible={visible} onHide={onHide} style={{ width: "min(34rem, 95vw)" }} closable={!save.isPending}>
+      <form className="space-y-4" noValidate onSubmit={submit}>
+        {existing ? (
+          <p className="text-sm text-(--text-secondary)">{existing.place?.label}</p>
+        ) : (
+          <Field label="Place" required hint="A district or town covers every place in it. Not on the list? Ask for it below the table.">
+            <DeliveryAreaPicker value={place} onChange={setPlace} />
+          </Field>
+        )}
+        <SelectButton
+          value={form.delivers}
+          onChange={(e) => e.value !== null && e.value !== undefined && set({ delivers: e.value })}
+          options={[{ label: "Deliver here", value: true }, { label: "Leave it out", value: false }]}
+          aria-label="Deliver here or not"
+        />
+        {form.delivers ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Fee" required hint="0 for free.">
+                <InputNumber value={form.fee} onValueChange={(e) => set({ fee: e.value ?? null })} prefix="UGX " min={0} max={1000000} className="w-full" inputClassName="w-full" />
+              </Field>
+              <Field label="Usual time" required>
+                <InputText value={form.usual_time} onChange={(e) => set({ usual_time: e.target.value })} maxLength={40} className="w-full" placeholder="Same day" />
+              </Field>
+            </div>
+            <SwitchRow label="Pay on delivery" hint="The buyer may pay your rider." checked={form.allows_pay_on_delivery} onChange={(on) => set({ allows_pay_on_delivery: on, pay_on_delivery_up_to: on ? form.pay_on_delivery_up_to : null })} />
+            {form.allows_pay_on_delivery && (
+              <Field label="Up to" hint="Blank: any amount. Bigger orders pay first.">
+                <InputNumber value={form.pay_on_delivery_up_to} onValueChange={(e) => set({ pay_on_delivery_up_to: e.value ?? null })} prefix="UGX " min={1000} className="w-full" inputClassName="w-full" />
+              </Field>
+            )}
+          </>
+        ) : (
+          <p className="rounded-lg bg-(--bg-muted) px-3 py-2 text-sm text-(--text-secondary)">
+            Buyers {name ? `in ${name}` : "there"} cannot have orders delivered, though you deliver to a place around it.
+          </p>
+        )}
+        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">
+          <Button type="button" text label="Cancel" onClick={onHide} disabled={save.isPending} />
+          <Button type="submit" icon="pi pi-check" label="Save" loading={save.isPending} />
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+/** The places this shop asked for, newest first, five at a time; and asking for another. */
+function PlaceRequests({ shopId, editable }: { shopId: string; editable: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const requests = useInfiniteQuery({
+    queryKey: ["delivery-area-requests", "shop", shopId],
+    queryFn: ({ pageParam }) => getDeliveryAreaRequests({ "filter[shop_id]": shopId, page: pageParam, per_page: 5 }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+  });
+  const rows = requests.data?.pages.flatMap((p) => p.data) ?? [];
+
+  return (
+    <Card title="Places you asked for" actions={editable && <Button size="small" outlined icon="pi pi-plus" label="Ask for a place" onClick={() => setAsking(true)} />}>
+      {requests.isPending ? (
+        <p className="text-sm text-(--text-muted)">Loading…</p>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-(--text-muted)">None. If a place you deliver to is not on the list, ask for it and Kheengz adds it.</p>
+      ) : (
+        <ul className="divide-y divide-(--border-color)">
+          {rows.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
+              <span>
+                <span className="font-medium">{r.name}</span>
+                <span className="block text-xs text-(--text-muted)">In {r.parent?.label}, asked {dateTime(r.created_at)}</span>
+                {r.status === "Added" && r.area && <span className="block text-xs text-(--text-secondary)">Added as {r.area.label}. Set your terms there.</span>}
+                {r.answer && <span className="block text-xs text-(--text-secondary)">“{r.answer}”</span>}
+              </span>
+              <StatusTag status={r.status} raw />
+            </li>
+          ))}
+        </ul>
+      )}
+      {requests.hasNextPage && (
+        <Button size="small" text label="Show more" className="mt-2" loading={requests.isFetchingNextPage} onClick={() => void requests.fetchNextPage()} />
+      )}
+      <AskDialog shopId={shopId} visible={asking} onHide={() => setAsking(false)} />
+    </Card>
+  );
+}
+
+function AskDialog({ shopId, visible, onHide }: { shopId: string; visible: boolean; onHide: () => void }) {
+  const toast = usePrimeReactToast();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [parent, setParent] = useState<ChosenPlace | null>(null);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  useResetOnOpen(visible, "ask", () => {
+    setName("");
+    setParent(null);
+    setNote("");
+    setError(null);
+  });
+  const ask = useMutation({
+    mutationFn: () => requestDeliveryArea(shopId, { name: name.trim(), parent_id: parent!.id, note: note.trim() || null }),
+    meta: { skipGlobalError: true },
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({ queryKey: ["delivery-area-requests", "shop", shopId] });
+      toast.success(response.message);
+      onHide();
+    },
+    onError: (e: AxiosError<ApiErrorBody>) => setError(firstError(e)),
+  });
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (name.trim().length < 2) return setError("Say what the place is called.");
+    if (!parent) return setError("Choose the place it is in, like its district or town.");
+    confirmSubmit("this request", () => ask.mutateAsync());
   };
 
   return (
-    <Card title={`${region.name} (${ticked.length} of ${areas.length})`}
-      actions={editable && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="small" outlined label="Deliver to all here" onClick={() => applyToAll(false)} />
-          {ticked.length > 0 && <Button size="small" text label="None here" onClick={clear} />}
+    <Dialog header="Ask for a place" visible={visible} onHide={onHide} style={{ width: "min(32rem, 95vw)" }} closable={!ask.isPending}>
+      <form className="space-y-4" noValidate onSubmit={submit}>
+        <p className="text-sm text-(--text-secondary)">Search the list first: most villages are on it. Kheengz adds what is missing and tells you.</p>
+        <Field label="Its name" required>
+          <InputText value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="w-full" />
+        </Field>
+        <Field label="It is in" required hint="The nearest place on the list around it.">
+          <DeliveryAreaPicker value={parent} onChange={setParent} />
+        </Field>
+        <Field label="How buyers know it" hint="Optional: another name, a landmark.">
+          <InputTextarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} className="w-full" />
+        </Field>
+        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
+        <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">
+          <Button type="button" text label="Cancel" onClick={onHide} disabled={ask.isPending} />
+          <Button type="submit" icon="pi pi-send" label="Ask" loading={ask.isPending} />
         </div>
-      )}>
-      {editable && (
-        <div className="mb-4 grid items-end gap-3 rounded-xl bg-(--bg-muted) p-3 sm:grid-cols-[8rem_10rem_auto_10rem_auto]">
-          <label className="text-xs font-semibold">Fee
-            <InputNumber value={terms.fee} onValueChange={(e) => setRegionTerms({ ...terms, fee: e.value ?? 0 })} prefix="UGX " min={0} className="mt-1 w-full" inputClassName="w-full" />
-          </label>
-          <label className="text-xs font-semibold">Usual time
-            <InputText value={terms.usual_time} onChange={(e) => setRegionTerms({ ...terms, usual_time: e.target.value })} maxLength={40} className="mt-1 w-full" />
-          </label>
-          <label className="flex items-center gap-2 pb-2 text-xs font-semibold">
-            <Checkbox checked={terms.allows_pay_on_delivery} onChange={(e) => setRegionTerms({ ...terms, allows_pay_on_delivery: !!e.checked, pay_on_delivery_up_to: e.checked ? terms.pay_on_delivery_up_to : null })} /> Pay on delivery
-          </label>
-          <label className="text-xs font-semibold">Up to (blank: any)
-            <InputNumber value={terms.pay_on_delivery_up_to} onValueChange={(e) => setRegionTerms({ ...terms, pay_on_delivery_up_to: e.value ?? null })} prefix="UGX " min={0} disabled={!terms.allows_pay_on_delivery} className="mt-1 w-full" inputClassName="w-full" />
-          </label>
-          <Button size="small" label="Use for ticked" disabled={ticked.length === 0} onClick={() => applyToAll(true)} />
-        </div>
-      )}
-      <ul className="grid gap-2 md:grid-cols-2">
-        {areas.map((area) => {
-          const t = served.get(area.id);
-          return (
-            <li key={area.id} className={`rounded-xl border p-3 ${t ? "border-(--brand) bg-(--brand-light)/40" : "border-(--border-color)"}`}>
-              <label className="flex items-center gap-2 font-semibold">
-                <Checkbox checked={!!t} disabled={!editable} onChange={(e) => toggle(area.id, !!e.checked, { ...terms })} /> {area.name}
-              </label>
-              {t && (
-                <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                  <InputNumber value={t.fee} onValueChange={(e) => setTerms(area.id, { fee: e.value ?? 0 })} prefix="UGX " min={0} disabled={!editable} inputClassName="w-full" className="w-full" aria-label={`Fee to ${area.name}`} />
-                  <InputText value={t.usual_time} onChange={(e) => setTerms(area.id, { usual_time: e.target.value })} maxLength={40} disabled={!editable} invalid={!t.usual_time.trim()} aria-label={`Usual time to ${area.name}`} />
-                  <p className="col-span-2 text-xs text-(--text-muted)">
-                    {t.allows_pay_on_delivery ? `Pay on delivery${t.pay_on_delivery_up_to ? ` up to UGX ${t.pay_on_delivery_up_to.toLocaleString("en-UG")}` : ""}` : "Pay before delivery (online payment arrives soon)"}
-                  </p>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
+      </form>
+    </Dialog>
   );
 }

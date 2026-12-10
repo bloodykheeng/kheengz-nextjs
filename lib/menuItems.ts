@@ -72,6 +72,7 @@ export const menuGroups: NavGroup[] = [
         label: "Setup",
         iconName: "tune",
         children: [
+          { id: "place-requests", label: "Place requests", href: "/dashboard/delivery-areas/requests", permission: "manage delivery areas" },
           { id: "delivery-areas", label: "Delivery areas", href: "/dashboard/delivery-areas", permission: "manage delivery areas" },
           { id: "platform-settings", label: "Platform settings", href: "/dashboard/platform-settings", permission: "manage settings" },
         ],

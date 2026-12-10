@@ -86,6 +86,37 @@ export function daysUntil(iso: string | null | undefined): number | null {
   return Math.round(ms / 86_400_000);
 }
 
+/**
+ * A business day ("2019-03-01", D42) and the Date a date picker shows for it, both on the calendar alone: the
+ * picker's local midnight of that day, and back from the day the person picked. No clock or zone moves it.
+ */
+export function dayToDate(day: string | null | undefined): Date | null {
+  const m = day ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(day) : null;
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+export function dateToDay(date: Date | null | undefined): string | null {
+  if (!date) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** "2019-03-01" to "1 March 2019", the day as written, whatever the viewer's zone. */
+export function dayLong(day: string | null | undefined): string {
+  const date = dayToDate(day);
+  return date ? date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+}
+
+/**
+ * A place's level and where it is, without repeating its name: "Ntinda" labelled "Ntinda, Nakawa division, Kampala"
+ * reads "Parish in Nakawa division, Kampala". A country (nothing above it) reads just its level.
+ */
+export function placeWhere(place: { name: string; level: string; label?: string | null }): string {
+  const label = place.label ?? "";
+  const above = label.startsWith(`${place.name}, `) ? label.slice(place.name.length + 2) : "";
+  return above ? `${place.level} in ${above}` : place.level;
+}
+
 /** "Aisha Namutebi" to "AN". */
 export function initials(name: string | null | undefined): string {
   return (name ?? "")

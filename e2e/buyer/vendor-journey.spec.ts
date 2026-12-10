@@ -46,6 +46,16 @@ async function openRow(page: Page, text: string | RegExp) {
   await page.getByRole("row").filter({ hasText: text }).first().getByRole("button", { name: "View details" }).click();
 }
 
+/**
+ * The buyer types their place and picks it (D42). Eleven places are called Ntinda; each option says where it is,
+ * so the buyer picks the parish in Kampala, not a village near Jinja.
+ */
+async function chooseNtinda(buyer: Page) {
+  await buyer.getByRole("combobox", { name: "Your area" }).fill("Ntinda");
+  await buyer.getByRole("option", { name: /^Ntinda\s*Parish in Nakawa division, Kampala/ }).click();
+  await expect(buyer.getByText("Ntinda, Nakawa division, Kampala, Buganda")).toBeVisible();
+}
+
 async function uploadPaper(page: Page, label: string) {
   const row = page.getByRole("listitem").filter({ hasText: label });
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), row.getByRole("button", { name: "Upload" }).click()]);
@@ -133,9 +143,10 @@ test("the seller lists a product with options, asks for a category, and puts it 
 
   await page.getByRole("button", { name: "Add product" }).click();
   await page.getByLabel(/^Name/).fill(PRODUCT);
-  await page.locator(".p-dropdown").filter({ hasText: "Choose a category" }).click();
+  // The picker searches the server as you type (D42); each match shows its path.
+  await page.getByText("Choose a category").click();
   await page.getByPlaceholder("Type to search, like basins").fill("basins");
-  await page.getByRole("option", { name: "Basins" }).click();
+  await page.getByRole("button", { name: /› Basins$/ }).click();
   await expect(page.getByText("Details buyers filter by")).toBeVisible();
   await page.getByLabel(/^Capacity/).pressSequentially("20");
 
@@ -182,7 +193,8 @@ test("the seller lists a product with options, asks for a category, and puts it 
   await confirmSave(page);
   await expect(page.getByText("10 pieces")).toBeVisible();
 
-  await page.getByRole("link", { name: "All products" }).click();
+  // The way back to the shop's products is the bordered back button at the top (dashboard-patterns §25).
+  await page.getByRole("main").getByRole("link", { name: "Products", exact: true }).click();
   await expect(page.getByText("10 free")).toBeVisible();
   await page.getByRole("button", { name: "Stock" }).click();
   await page.getByText("None free", { exact: true }).click();
@@ -257,17 +269,23 @@ test("the seller dresses the shop and a buyer finds it, picks a colour and can o
 });
 
 test("a buyer on a phone orders through the cart, the shop delivers it, and the buyer tracks it", async ({ page, browser }) => {
-  // The seller delivers everywhere in Kampala, on the region's terms.
+  // The seller delivers everywhere in Kampala: terms on the district cover every place in it (D42).
   await signIn(page, SELLER.email, "Basins2026");
   await page.goto("/dashboard/shops");
   await openRow(page, new RegExp(SHOP.name));
   await page.getByRole("link", { name: "Delivery" }).click();
   await expect(page.getByRole("heading", { name: "Delivery", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Deliver to all here" }).first().click();
-  await expect(page.getByText(/^Kampala \((\d+) of \1\)$/)).toBeVisible();
-  await page.getByRole("button", { name: "Save", exact: true }).first().click();
-  await page.getByRole("dialog", { name: "Save delivery?" }).getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Delivery saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a place" }).click();
+  const add = page.getByRole("dialog", { name: "Add a place" });
+  await add.getByText("Choose a place").click();
+  await page.getByPlaceholder("Type a place, like Ntinda or Kampala").fill("Kampala");
+  // 36 places carry the name; the district comes first, then the parish and villages, each saying where it is.
+  await page.getByRole("button", { name: /^Kampala, Buganda\s*District$/ }).click();
+  await add.getByLabel(/^Fee/).fill("5000");
+  await add.getByRole("button", { name: "Save" }).click();
+  await confirmSave(page);
+  await expect(page.getByText("Delivering to Kampala.")).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "UGX 5,000, Same day" })).toBeVisible();
 
   // The buyer, on a phone with no account: two red basins into the cart, then checkout.
   const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
@@ -289,7 +307,7 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   await expect(buyer.getByLabel(/^Enter the code we sent to/)).toBeVisible(); // sent: the API has logged it
   await buyer.getByLabel(/^Enter the code we sent to/).fill(smsCodeFor(`256${BUYER.phone.slice(1)}`));
   await buyer.getByRole("button", { name: "Confirm", exact: true }).click();
-  await buyer.getByRole("combobox", { name: /^Your area/ }).selectOption({ label: "Ntinda" });
+  await chooseNtinda(buyer);
   await buyer.getByLabel(/^Street, building or landmark/).fill("Plot 4, Ntinda Road, blue gate");
   await expect(buyer.getByRole("radio", { name: /Deliver to me/ })).toBeChecked();
   await buyer.getByLabel(/^Your name/).fill(BUYER.name);
@@ -347,7 +365,7 @@ test("a buyer pays by Mobile Money, the shop cancels, pays what it then owes, an
   await expect(buyer.getByLabel(/^Enter the code we sent to/)).toBeVisible();
   await buyer.getByLabel(/^Enter the code we sent to/).fill(smsCodeFor(`256${PAYER.phone.slice(1)}`));
   await buyer.getByRole("button", { name: "Confirm", exact: true }).click();
-  await buyer.getByRole("combobox", { name: /^Your area/ }).selectOption({ label: "Ntinda" });
+  await chooseNtinda(buyer);
   await buyer.getByLabel(/^Street, building or landmark/).fill("Plot 4, Ntinda Road, blue gate");
   await buyer.getByRole("radio", { name: /Pay now by Mobile Money/ }).check();
   await expect(buyer.getByRole("heading", { name: /^Paying UGX [\d,]+ now$/ })).toBeVisible();

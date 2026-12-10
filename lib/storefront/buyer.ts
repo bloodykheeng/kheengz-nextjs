@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { AreaRegion, BuyerOrder, BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, PhoneCode, Quote, ShopChoice } from "@/services/types/orders";
+import type { BuyerOrder, BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, PhoneCode, PlaceOption, Quote, ShopChoice } from "@/services/types/orders";
 import type { Gateway } from "@/services/types/money";
 
 /**
@@ -108,7 +108,9 @@ export interface PlaceInput {
 }
 
 export const buyerApi = {
-  deliveryAreas: async () => (await call<{ data: AreaRegion[] }>("GET", "delivery-areas")).data,
+  /** Find your place (D42): any place by name once typed, else the places shops deliver to; 20 a page. */
+  deliveryAreas: async (search: string, page = 1) =>
+    call<{ data: PlaceOption[]; meta: { current_page: number; last_page: number; total: number } }>("GET", `delivery-areas?${new URLSearchParams({ ...(search ? { search } : {}), page: String(page) })}`),
   quote: async (lines: CartLineInput[], areaId: string | null, shops: Record<string, { fulfilment?: Fulfilment | null; payment_method?: PaymentMethod | null }>) =>
     (await call<{ data: Quote }>("POST", "checkout/quote", { lines, delivery_area_id: areaId, shops })).data,
   startCode: async (phone: string) => (await call<{ data: PhoneCode }>("POST", "phone-codes", { phone })).data,
