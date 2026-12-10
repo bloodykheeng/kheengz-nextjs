@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ShareButtons from "./ShareButtons";
 import { Price } from "./ProductCard";
 import { ugx } from "@/lib/format";
+import { addToCart, tidyQuantity, type CartLine } from "@/lib/storefront/cart";
 import { categoryPath, sectionPath, whatsAppUrl } from "@/lib/storefront/links";
 import type { StoreProduct, StoreVariant } from "@/services/types/storefront";
 
@@ -23,7 +25,8 @@ const STOCK_STYLE: Record<StoreVariant["stock"]["state"], string> = {
 
 /**
  * A product page's working part: photos, the choice of variant, quantity with its price break, what is in stock,
- * and ordering. Until checkout arrives (step 5) an order goes to the shop on WhatsApp with everything filled in.
+ * and buying: Buy now goes straight to checkout with this line, Add to cart keeps it in the browser's cart (D33).
+ * A question still goes to the shop on WhatsApp.
  */
 export default function ProductView({ product, url }: { product: StoreProduct; url: string }) {
   const hasOptions = product.options.length > 0;
@@ -49,9 +52,33 @@ export default function ProductView({ product, url }: { product: StoreProduct; u
   const tooMany = variant?.stock.left != null && variant.stock.state === "Few left" && quantity > variant.stock.left;
   const unitWord = (v: StoreVariant, n: number) => (n === 1 ? v.unit.name : v.unit.plural);
 
-  const order = variant && quantityOk && !soldOut
-    ? whatsAppUrl(product.shop.phone, `Hello ${product.shop.name}, I would like to order:\n${product.name}${variant.label ? ` (${variant.label})` : ""}\n${quantity} ${unitWord(variant, quantity)} at ${ugx(unitPrice)} each: ${ugx(Math.round(unitPrice * quantity))}\n${url}`)
-    : null;
+  const canBuy = !!variant && quantityOk && !soldOut;
+  const ask = variant ? whatsAppUrl(product.shop.phone, `Hello ${product.shop.name}, I have a question about ${product.name}${variant.label ? ` (${variant.label})` : ""}:\n${url}`) : null;
+
+  // The cart keeps what to draw it with; checkout prices it again on the server (docs/orders.md).
+  const router = useRouter();
+  const [added, setAdded] = useState<"added" | "full" | null>(null);
+  const line = (): CartLine | null => variant && canBuy ? {
+    variant_id: variant.id,
+    quantity: tidyQuantity(quantity),
+    product_name: product.name,
+    product_slug: product.slug,
+    label: variant.label,
+    shop_slug: product.shop.slug,
+    shop_name: product.shop.name,
+    unit: variant.unit,
+    price: variant.price,
+    photo_url: photos.find((p) => p.variant_id === variant.id)?.thumb_url ?? photos[0]?.thumb_url ?? null,
+  } : null;
+  const add = () => {
+    const next = line();
+    if (next) setAdded(addToCart(next) ? "added" : "full");
+  };
+  // Buy now skips the cart: checkout for this one line, the cart left as it was.
+  const buyNow = () => {
+    const next = line();
+    if (next) router.push(`/checkout?buy=${encodeURIComponent(`${next.variant_id}:${next.quantity}`)}`);
+  };
 
   // Which values of an option can still be had with the others as chosen (a red that exists only in 10 L).
   const available = (optionIndex: number, value: string) =>
@@ -161,14 +188,28 @@ export default function ProductView({ product, url }: { product: StoreProduct; u
             {!quantityOk && <p className="mt-1 text-sm text-red-700">{decimals ? "Enter how much you want." : `Use whole ${variant.unit.plural}.`}</p>}
             {tooMany && <p className="mt-1 text-sm text-amber-700">The shop has {variant.stock.left} now; ask them about more.</p>}
 
-            {order ? (
-              <a href={order} target="_blank" rel="noopener noreferrer" className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary) hover:bg-(--shop-primary-dark) sm:w-auto">
-                <span className="pi pi-whatsapp" aria-hidden /> Order on WhatsApp
-              </a>
+            {canBuy ? (
+              <div className="mt-5 grid gap-2 sm:flex">
+                <button type="button" onClick={buyNow} className="flex min-h-12 items-center justify-center gap-2 rounded-(--shop-radius-control) bg-(--shop-primary) px-6 font-bold text-(--shop-on-primary) hover:bg-(--shop-primary-dark)">
+                  Buy now
+                </button>
+                <button type="button" onClick={add} className="flex min-h-12 items-center justify-center gap-2 rounded-(--shop-radius-control) border-2 border-(--shop-primary) px-6 font-bold text-(--shop-primary) hover:bg-(--shop-primary-soft)">
+                  <span className="pi pi-cart-plus" aria-hidden /> Add to cart
+                </button>
+              </div>
             ) : (
               <span className="mt-5 flex min-h-12 w-full items-center justify-center rounded-(--shop-radius-control) bg-black/10 px-5 font-semibold text-black/45 sm:w-auto" aria-disabled>
-                {soldOut ? "Sold out" : "Order on WhatsApp"}
+                {soldOut ? "Sold out" : "Choose how many first"}
               </span>
+            )}
+            <p className="mt-2 min-h-5 text-sm" role="status">
+              {added === "added" && <>Added to your cart. <Link href="/cart" className="font-semibold text-(--shop-primary) underline">View cart</Link></>}
+              {added === "full" && <span className="text-red-700">Your cart is full. Check out first, then add more.</span>}
+            </p>
+            {ask && (
+              <a href={ask} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-black/70 hover:underline">
+                <span className="pi pi-whatsapp" aria-hidden /> Ask {product.shop.name} on WhatsApp
+              </a>
             )}
             {product.collect_only && <p className="mt-2 text-sm text-black/60"><span className="pi pi-shop mr-1 text-xs" aria-hidden />Collect from the shop: not delivered.</p>}
           </>

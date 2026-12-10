@@ -14,6 +14,7 @@ its rules: `kheengz-laravel/docs/storefront.md`.
 | `/s/<shop>/c/<section>` | one of the shop's sections | `app/s/[shop]/c/[section]/page.tsx` |
 | `/s/<shop>/search` | all the shop's products, or a search in it | `app/s/[shop]/search/page.tsx` |
 | `/s/<shop>/p/<product>` | a product page | `app/s/[shop]/p/[product]/page.tsx` |
+| `/cart`, `/checkout`, `/orders`, `/track` | buying and following an order: [orders.md](orders.md) | `app/(market)/` |
 | `/dashboard/shops/<id>/look` | the vendor's brand and homepage blocks | `app/dashboard/shops/[id]/look/` |
 | `/dashboard/shops/<id>/preview` | the shop's page as buyers will see it, open or not | `app/dashboard/shops/[id]/preview/` |
 
@@ -109,9 +110,10 @@ marketplace sets the same variables to the platform's look, so a product card re
 - the stock state (In stock, Few left with how many, Sold out);
 - details, sections and sharing (the phone's share sheet where there is one, WhatsApp, copy link).
 
-Until checkout arrives in step 5, **Order on WhatsApp** opens a chat with the shop's phone, the product, variant,
-quantity, price and link already written. The page carries schema.org `Product` data, so search results can show
-the price and whether it is in stock.
+**Buy now** goes straight to checkout with this line; **Add to cart** keeps it in the browser's cart and says so
+([orders.md](orders.md)). **Ask on WhatsApp** stays as a smaller link, for questions: a chat with the shop's phone,
+the product, variant, quantity, price and link already written. The page carries schema.org `Product` data, so
+search results can show the price and whether it is in stock.
 
 ## The Look page
 
@@ -132,7 +134,7 @@ endpoint, the same components as the storefront. It is `inert`: looked at, not c
 
 The vendor journey (`e2e/buyer/vendor-journey.spec.ts`) dresses the shop (a refused light colour, a palette, a
 tagline, a Questions block moved up), then opens it as a buyer: the shop's colour on the page, the question
-answered, the product's stock per colour, the WhatsApp order link, no sideways scroll at 393 px, and the
+answered, the product's stock per colour, Buy now only while it is in stock, no sideways scroll at 393 px, and the
 marketplace's search. It saves screenshots of the shop and product pages, desktop and phone, in `test-results/`.
 
 `e2e/buyer/home.spec.ts` checks that a missing shop and a missing product answer 404. That is production behaviour

@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import Logo from "@/components/brand/Logo";
+import CartButton from "./CartButton";
+import VisitSource from "./VisitSource";
 import { APP_NAME } from "@/lib/brand";
 import { shopThemeStyle } from "@/lib/storefront/theme";
 
@@ -25,14 +27,20 @@ export default function MarketFrame({ children }: { children: ReactNode }) {
             </Link>
             <Link href="/sell" className="hidden min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-(--brand-ink) hover:bg-(--brand-light) sm:inline-flex">Sell on {APP_NAME}</Link>
             <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-(--brand-ink) hover:bg-(--brand-light)">Sign in</Link>
+            <CartButton />
           </nav>
         </div>
       </header>
       <main className="flex-1">{children}</main>
+      <VisitSource />
       <footer className="mt-16 border-t border-(--ink)/10">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-3 px-4 py-6 text-xs text-(--ink)/55 sm:px-6">
           <span>{APP_NAME}: shops near you, pay on delivery.</span>
-          <Link href="/sell" className="font-semibold hover:underline">Sell on {APP_NAME}</Link>
+          <span className="flex gap-4">
+            <Link href="/orders" className="font-semibold hover:underline">My orders</Link>
+            <Link href="/track" className="font-semibold hover:underline">Track an order</Link>
+            <Link href="/sell" className="font-semibold hover:underline">Sell on {APP_NAME}</Link>
+          </span>
         </div>
       </footer>
     </div>

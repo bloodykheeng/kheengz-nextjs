@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import CartButton from "./CartButton";
+import VisitSource from "./VisitSource";
 import { APP_NAME } from "@/lib/brand";
+import { ugandanLocal } from "@/lib/phone";
 import { initials } from "@/lib/format";
 import { fontPair } from "@/lib/storefront/fonts";
 import { sectionPath, shopPath, whatsAppUrl } from "@/lib/storefront/links";
@@ -42,6 +45,7 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
           <Link href={shopPath(shop.slug, "/search")} className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-(--shop-radius-control) text-black/70 hover:bg-black/5 sm:hidden" aria-label={`Search ${shop.name}`}>
             <span className="pi pi-search" aria-hidden />
           </Link>
+          <CartButton className="shrink-0" />
         </div>
         {shop.sections.length > 0 && (
           <nav aria-label="Sections" className="mx-auto w-full max-w-6xl overflow-x-auto px-4 sm:px-6">
@@ -58,6 +62,7 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
       </header>
 
       <main className="flex-1">{children}</main>
+      <VisitSource />
 
       <footer className="mt-16 bg-(--shop-primary-dark) text-white/85">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:grid-cols-3 sm:px-6">
@@ -75,7 +80,7 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
           <div className="text-sm">
             <p className="font-semibold text-white">Talk to us</p>
             <a href={`tel:+${shop.phone}`} className="mt-2 inline-flex min-h-11 items-center gap-2 hover:underline">
-              <span className="pi pi-phone" aria-hidden /> +{shop.phone}
+              <span className="pi pi-phone" aria-hidden /> {ugandanLocal(shop.phone) || `+${shop.phone}`}
             </a>
             <br />
             <a href={whatsAppUrl(shop.phone)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 hover:underline">
@@ -84,7 +89,7 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
           </div>
         </div>
         <p className="border-t border-white/10 py-4 text-center text-xs text-white/55">
-          Sold on <Link href="/" className="font-semibold hover:underline">{APP_NAME}</Link>. Pay with Mobile Money or cash on delivery.
+          Sold on <Link href="/" className="font-semibold hover:underline">{APP_NAME}</Link>. Pay on delivery. <Link href="/track" className="font-semibold hover:underline">Track an order</Link>
         </p>
       </footer>
     </div>
