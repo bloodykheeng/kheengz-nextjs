@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button } from "primereact/button";
+import { Calendar } from "primereact/calendar";
 import { Dialog } from "@/components/common/Dialog";
 import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
@@ -21,7 +22,7 @@ import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { useListReturn } from "@/lib/listReturn";
-import { dateTime } from "@/lib/format";
+import { dateTime, dateToDay, dayLong, dayToDate } from "@/lib/format";
 import { ugandanLocal } from "@/lib/phone";
 import { applyServerErrors, phone, requiredText } from "@/lib/validation";
 import {
@@ -162,6 +163,7 @@ const detailsSchema = z.object({
   description: z.string().max(1000),
   phone: phone(true),
   email: z.union([z.literal(""), z.string().email("Enter a valid email address.")]),
+  in_business_since: z.date().max(new Date(), "It cannot start in the future.").nullable(),
 });
 type DetailsValues = z.infer<typeof detailsSchema>;
 
@@ -170,21 +172,21 @@ function ShopDetailsCard({ shop, editable }: { shop: Shop; editable: boolean }) 
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const { control, handleSubmit, reset, setError, formState: { errors , isDirty } } = useForm<DetailsValues>({ resolver: zodResolver(detailsSchema), defaultValues: { description: "", phone: "", email: "" } });
+  const { control, handleSubmit, reset, setError, formState: { errors , isDirty } } = useForm<DetailsValues>({ resolver: zodResolver(detailsSchema), defaultValues: { description: "", phone: "", email: "", in_business_since: null } });
   useResetOnOpen(editing, shop.id, () => setFormError(null));
   useEffect(() => {
-    if (editing) reset({ description: shop.description ?? "", phone: shop.phone, email: shop.email ?? "" });
+    if (editing) reset({ description: shop.description ?? "", phone: shop.phone, email: shop.email ?? "", in_business_since: dayToDate(shop.in_business_since) });
   }, [editing, shop, reset]);
 
   const save = useMutation({
-    mutationFn: (v: DetailsValues) => updateShop(shop.id, { description: v.description || null, phone: v.phone, email: v.email || null }),
+    mutationFn: (v: DetailsValues) => updateShop(shop.id, { description: v.description || null, phone: v.phone, email: v.email || null, in_business_since: dateToDay(v.in_business_since) }),
     meta: { skipGlobalError: true },
     onSuccess: async (response) => {
       await queryClient.invalidateQueries({ queryKey: ["shop", shop.id] });
       toast.success(response.message);
       setEditing(false);
     },
-    onError: (error) => setFormError(applyServerErrors(error, setError, ["description", "phone", "email"])),
+    onError: (error) => setFormError(applyServerErrors(error, setError, ["description", "phone", "email", "in_business_since"])),
   });
 
   const rows: [string, React.ReactNode][] = [
@@ -192,6 +194,7 @@ function ShopDetailsCard({ shop, editable }: { shop: Shop; editable: boolean }) 
     ["Type", shop.shop_type],
     ["Phone", ugandanLocal(shop.phone)],
     ["Email", shop.email ?? "None"],
+    ["In business since", shop.in_business_since ? dayLong(shop.in_business_since) : "Not said"],
     ["Description", shop.description ?? "None"],
     ["Opened", shop.approved_at ? dateTime(shop.approved_at) : "Not yet"],
   ];
@@ -219,6 +222,12 @@ function ShopDetailsCard({ shop, editable }: { shop: Shop; editable: boolean }) 
           </Field>
           <Field label="Email" error={errors.email?.message}>
             <Controller control={control} name="email" render={({ field }) => <InputText {...field} type="email" className="w-full" invalid={!!errors.email} />} />
+          </Field>
+          <Field label="In business since" error={errors.in_business_since?.message} hint="When the business began, even before Kheengz. Buyers see the year.">
+            <Controller control={control} name="in_business_since" render={({ field }) => (
+              <Calendar value={field.value} onChange={(e) => field.onChange(e.value ?? null)} onBlur={field.onBlur} dateFormat="dd/mm/yy" maxDate={new Date()} minDate={new Date(1900, 0, 1)}
+                showButtonBar showIcon placeholder="dd/mm/yyyy" className="w-full" invalid={!!errors.in_business_since} />
+            )} />
           </Field>
           {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{formError}</p>}
           <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">

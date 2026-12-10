@@ -168,6 +168,8 @@ export interface ShopPayload {
   description?: string | null;
   phone?: string;
   email?: string | null;
+  /** A business day, "2019-03-01" (D42). */
+  in_business_since?: string | null;
   payout_destination_id?: string | null;
 }
 

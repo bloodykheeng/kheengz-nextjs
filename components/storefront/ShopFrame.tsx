@@ -69,6 +69,8 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
           <div>
             <p className="shop-heading text-lg font-bold text-white">{shop.name}</p>
             {shop.description && <p className="mt-2 line-clamp-4 text-sm text-white/70">{shop.description}</p>}
+            {/* The year alone: a buyer weighs "since 2019", not the day (D42). Sliced from the day, so no zone moves it. */}
+            {shop.in_business_since && <p className="mt-2 text-sm text-white/70">In business since {shop.in_business_since.slice(0, 4)}</p>}
           </div>
           {where && (
             <div className="text-sm">

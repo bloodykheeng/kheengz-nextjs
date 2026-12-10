@@ -141,6 +141,8 @@ export interface Shop extends Audited {
   description: string | null;
   phone: string;
   email: string | null;
+  /** The business day it began (D42), "2019-03-01": a day, never moved by the viewer's clock. */
+  in_business_since: string | null;
   status: ShopStatus;
   status_reason: string | null;
   approved_at: string | null;
