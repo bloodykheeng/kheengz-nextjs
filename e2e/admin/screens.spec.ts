@@ -20,7 +20,7 @@ const SCREENS: [string, string, string][] = [
   ["01-dashboard", "/dashboard", "Good"],
   ["10-vendors", "/dashboard/vendors", "Vendors"],
   ["11-shops", "/dashboard/shops", "Shops"],
-  ["20-categories", "/dashboard/catalogue/categories", "Basins"],
+  ["20-categories", "/dashboard/catalogue/categories?search=basins", "Basins"],
   ["21-attributes", "/dashboard/catalogue/attributes", "Capacity"],
   ["22-units", "/dashboard/catalogue/units", "dozen"],
   ["23-requests", "/dashboard/catalogue/requests", "Category requests"],

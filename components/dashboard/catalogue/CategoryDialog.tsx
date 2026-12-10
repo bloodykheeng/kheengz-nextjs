@@ -10,12 +10,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Field } from "@/components/dashboard/ui";
-import CategoryPicker, { branchOf } from "@/components/dashboard/catalogue/CategoryPicker";
+import CategoryPicker from "@/components/dashboard/catalogue/CategoryPicker";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { applyServerErrors, requiredText } from "@/lib/validation";
 import { createCategory, updateCategory } from "@/services/catalogue/catalogue-service";
-import { LIMITS, type Category } from "@/services/types/catalogue";
+import type { Category } from "@/services/types/catalogue";
 import { confirmSubmit, guardedClose } from "@/components/dashboard/ConfirmAction";
 
 /** Icons a top category can show (PrimeIcons), with the words people search for. */
@@ -45,29 +45,29 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 /**
- * Add a category (at the top, or inside `parent`) or edit one: its name, where it sits, its icon. The
- * picker greys out places it cannot go: inside itself, or deeper than four levels.
+ * Add a category (at the top, or inside `parent`) or edit one: its name, where it sits, its icon. The picker
+ * offers only the places it can go, as the API decides (never inside itself, never deeper than four levels).
  */
-export default function CategoryDialog({ visible, onHide, categories, category, parent }: {
+export default function CategoryDialog({ visible, onHide, category, parent }: {
   visible: boolean;
   onHide: () => void;
-  categories: Category[];
   category: Category | null;
   parent: Category | null;
 }) {
   const toast = usePrimeReactToast();
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
+  const [parentPath, setParentPath] = useState<string | null>(null);
   const { control, handleSubmit, reset, setError, formState: { errors , isDirty } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: "", parent_id: null, icon: null } });
 
-  useResetOnOpen(visible, category?.id ?? parent?.id ?? "new", () => setFormError(null));
+  useResetOnOpen(visible, category?.id ?? parent?.id ?? "new", () => {
+    setFormError(null);
+    // Where it sits now: the category's own path without its name, or the parent it is being added inside.
+    setParentPath(category ? (category.ancestors?.map((a) => a.name).join(" › ") || null) : (parent?.path ?? null));
+  });
   useEffect(() => {
     if (visible) reset({ name: category?.name ?? "", parent_id: category ? category.parent_id : (parent?.id ?? null), icon: category?.icon ?? null });
   }, [visible, category, parent, reset]);
-
-  // Moving a category with children below it: the deepest of them must stay within the limit.
-  const own = category ? branchOf(categories, category.id) : new Set<string>();
-  const height = category ? Math.max(...categories.filter((c) => own.has(c.id)).map((c) => c.depth)) - category.depth + 1 : 1;
 
   const save = useMutation({
     mutationFn: (v: Values) => (category ? updateCategory(category.id, v) : createCategory(v)),
@@ -91,12 +91,12 @@ export default function CategoryDialog({ visible, onHide, categories, category, 
         <Field label="Inside" error={errors.parent_id?.message} hint="Leave empty for a top category.">
           <Controller control={control} name="parent_id" render={({ field }) => (
             <CategoryPicker
-              categories={categories}
               value={field.value}
-              onChange={field.onChange}
+              label={parentPath}
+              onChange={(id, c) => { setParentPath(c?.path ?? null); field.onChange(id); }}
+              canHold={category?.id ?? "new"}
               placeholder="At the top"
               showClear
-              disabled={(c) => own.has(c.id) || c.depth + height > LIMITS.categoryDepth}
             />
           )} />
         </Field>

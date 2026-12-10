@@ -19,15 +19,16 @@ import { confirmSubmit } from "@/components/dashboard/ConfirmAction";
  * Ask Kheengz for a category the tree lacks (D32), from the product form. Until it is added the
  * product goes in the nearest category; the vendor is told when theirs exists.
  */
-export default function RequestCategoryDialog({ shopId, categories, visible, onHide }: { shopId: string; categories: Category[]; visible: boolean; onHide: () => void }) {
+export default function RequestCategoryDialog({ shopId, visible, onHide }: { shopId: string; visible: boolean; onHide: () => void }) {
   const toast = usePrimeReactToast();
   const [name, setName] = useState("");
-  const [parentId, setParentId] = useState<string | null>(null);
+  const [parent, setParent] = useState<Pick<Category, "id" | "path"> | null>(null);
+  const parentId = parent?.id ?? null;
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   useResetOnOpen(visible, shopId, () => {
     setName("");
-    setParentId(null);
+    setParent(null);
     setNote("");
     setError(null);
   });
@@ -58,7 +59,7 @@ export default function RequestCategoryDialog({ shopId, categories, visible, onH
           <InputText value={name} onChange={(e) => setName(e.target.value)} className="w-full" placeholder="Water filters" autoFocus />
         </Field>
         <Field label="Where it belongs" hint="Optional: the category it would sit inside.">
-          <CategoryPicker categories={categories} value={parentId} onChange={setParentId} placeholder="Not sure" showClear />
+          <CategoryPicker active canHold="new" value={parentId} label={parent?.path} onChange={(_, c) => setParent(c)} placeholder="Not sure" showClear />
         </Field>
         <Field label="What you sell that needs it" hint="Optional, helps us place it.">
           <InputText value={note} onChange={(e) => setNote(e.target.value)} className="w-full" maxLength={500} placeholder="Ceramic candle water filters, 10 and 20 litres" />

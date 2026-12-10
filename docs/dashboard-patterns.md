@@ -347,6 +347,19 @@ Letshego's sidebars; the rules are coding-notes `nextjs/dashboard-sidebar-groups
 
 Proved by [e2e/admin/sidebar.spec.ts](../e2e/admin/sidebar.spec.ts) at 1366 x 768, as the Admin (the longest menu).
 
+## 25. The way back, and lists that grow
+
+- **Every page below a list has a back button**, first among the header's buttons: `PageHeader back={{ href,
+  label }}`, a bordered button named after where it goes ("Products", the shop's name), never a faint text link
+  (Letshego's client pipeline). Back to a list uses `useListReturn(path)`, so it lands on the page, search and
+  filters the reader left.
+- **Nothing that grows is sent whole** (D42). A list is paged and searched on the server; a picker over one is an
+  `InfiniteSelect` (searched as you type, "Load more"); a tree is opened **a level at a time** (`?in=<id>`, a trail
+  `All categories › Kitchen` with `aria-current` on the last, a search across every level showing each match's
+  path). Only short lists with a cap read whole (sections, photos, home sections).
+
+Proved for categories by [e2e/admin/categories.spec.ts](../e2e/admin/categories.spec.ts).
+
 ## Checking it
 
 Take the pictures and look at them before saying a screen is done (coding-notes

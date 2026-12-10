@@ -24,7 +24,7 @@ import { blankVariant, variantsFor, type OptionValues, type VariantValues } from
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { ugx } from "@/lib/format";
 import { ALWAYS, requiredText, type ApiErrorBody } from "@/lib/validation";
-import { getCategories, getCategory, getShopSections, getUnits } from "@/services/catalogue/catalogue-service";
+import { getCategory, getShopSections, getUnits } from "@/services/catalogue/catalogue-service";
 import { LIMITS, type Product, type ProductAttribute, type ProductPayload, type Unit } from "@/services/types/catalogue";
 import type { Shop } from "@/services/types/kheengz";
 import { Bar } from "@/components/dashboard/RecordSkeleton";
@@ -177,7 +177,6 @@ export default function ProductForm({ shop, product, saving, onSubmit, aside, re
   aside?: React.ReactNode;
 }) {
   const units = useQuery({ queryKey: ["units", "active", shop.shop_type], queryFn: () => getUnits({ active: true, shop_type: shop.shop_type }) });
-  const tree = useQuery({ queryKey: ["categories", "active"], queryFn: () => getCategories({ active: true }) });
   const sections = useQuery({ queryKey: ["shop-sections", shop.id], queryFn: () => getShopSections(shop.id) });
   const defaultUnitId = units.data?.[0]?.id ?? "";
 
@@ -190,6 +189,8 @@ export default function ProductForm({ shop, product, saving, onSubmit, aside, re
   const options = useWatch({ control, name: "options" });
   const categoryId = useWatch({ control, name: "category_id" });
   const [asking, setAsking] = useState(false);
+  // The chosen category's path for the picker, which searches the server and leaves only the id in the form.
+  const [categoryPath, setCategoryPath] = useState<string | null>(product?.category?.path ?? null);
   const [managingSections, setManagingSections] = useState(false);
   const [summary, setSummary] = useState<string[]>([]);
   const formId = `product-form-${product?.id ?? "new"}`;
@@ -252,7 +253,7 @@ export default function ProductForm({ shop, product, saving, onSubmit, aside, re
                 <>Where buyers find it across the marketplace. Choose the most specific one. <button type="button" className="font-medium text-(--brand-ink) underline" onClick={() => setAsking(true)}>No category fits? Ask for one.</button></>
               }>
                 <Controller control={control} name="category_id" render={({ field }) => (
-                  <CategoryPicker categories={tree.data ?? []} value={field.value || null} onChange={(id) => field.onChange(id ?? "")} invalid={!!errors.category_id} />
+                  <CategoryPicker active value={field.value || null} label={categoryPath} onChange={(id, c) => { setCategoryPath(c?.path ?? null); field.onChange(id ?? ""); }} invalid={!!errors.category_id} />
                 )} />
               </Field>
               <Field label="Description" error={errors.description?.message} hint="What it is made of, sizes, what it is good for. Short lines read best on a phone.">
@@ -369,7 +370,7 @@ export default function ProductForm({ shop, product, saving, onSubmit, aside, re
 
     </div>
     {/* Outside the form: each dialog has its own form, and forms do not nest. */}
-    <RequestCategoryDialog shopId={shop.id} categories={tree.data ?? []} visible={asking} onHide={() => setAsking(false)} />
+    <RequestCategoryDialog shopId={shop.id} visible={asking} onHide={() => setAsking(false)} />
     <SectionsDialog shopId={shop.id} visible={managingSections} onHide={() => setManagingSections(false)} />
     </>
   );

@@ -31,9 +31,36 @@ const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 // ── Categories ────────────────────────────────────────────────────────────────
 
 /** The whole tree, flat, each straight after its parent. `active` for pickers. */
-export async function getCategories(params: { active?: boolean } = {}) {
-  const { data } = await axiosAPI.get<{ data: Category[] }>("/v1/categories", { params: params.active ? { active: 1 } : {} });
-  return data.data;
+/**
+ * A level of the tree or a search, paged (D42: never the whole tree). `parentId` null is the top; `search` looks
+ * through every level; `active` and `canHold` ("new", or the id of a category being moved) are for pickers.
+ */
+export async function getCategories(params: { parentId?: string | null; search?: string; active?: boolean; canHold?: string; page?: number; perPage?: number; sort?: string } = {}) {
+  const { data } = await axiosAPI.get<Paginated<Category>>("/v1/categories", {
+    params: cleanParams({
+      "filter[parent_id]": params.parentId ?? undefined,
+      "filter[search]": params.search || undefined,
+      "filter[active]": params.active ? 1 : undefined,
+      "filter[can_hold]": params.canHold,
+      page: params.page ?? 1,
+      per_page: params.perPage,
+      sort: params.sort,
+    }),
+  });
+  return data;
+}
+
+/** A picker's page (InfiniteSelect): the search over every level, as the API pages it. */
+export function pickCategories(params: { page: number; search: string; active?: boolean; canHold?: string }) {
+  return axiosAPI.get<Paginated<Category>>("/v1/categories", {
+    params: cleanParams({
+      "filter[search]": params.search || undefined,
+      "filter[active]": params.active ? 1 : undefined,
+      "filter[can_hold]": params.canHold,
+      page: params.page,
+      per_page: 20,
+    }),
+  });
 }
 
 export async function getCategory(id: string) {

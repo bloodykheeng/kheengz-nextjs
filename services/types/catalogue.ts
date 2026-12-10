@@ -54,6 +54,8 @@ export interface Category {
   depth: number;
   /** "Household › Kitchen › Basins" */
   path: string;
+  /** The categories above it, top first: breadcrumbs. */
+  ancestors?: { id: string; name: string }[];
   products_count?: number;
   children_count?: number;
   /** Its own attributes (with `is_required`). */

@@ -23,8 +23,8 @@ import { useResetOnOpen, useResetWhen } from "@/hooks/useResetOnOpen";
 import { APP_NAME } from "@/lib/brand";
 import { dateTime } from "@/lib/format";
 import type { ApiErrorBody } from "@/lib/validation";
-import { addRequestedCategory, declineCategoryRequest, getCategories, getCategoryRequests } from "@/services/catalogue/catalogue-service";
-import { CATEGORY_REQUEST_STATUSES, LIMITS, type CategoryRequest } from "@/services/types/catalogue";
+import { addRequestedCategory, declineCategoryRequest, getCategoryRequests } from "@/services/catalogue/catalogue-service";
+import { CATEGORY_REQUEST_STATUSES, type Category, type CategoryRequest } from "@/services/types/catalogue";
 import { confirmSubmit } from "@/components/dashboard/ConfirmAction";
 
 /**
@@ -148,21 +148,23 @@ function AddCategoryDialog({ request, onHide }: { request: CategoryRequest | nul
   const toast = usePrimeReactToast();
   const queryClient = useQueryClient();
   const visible = !!request;
-  const tree = useQuery({ queryKey: ["categories"], queryFn: () => getCategories(), enabled: visible });
   const [mode, setMode] = useState<"new" | "existing">("new");
   const [name, setName] = useState("");
-  const [parentId, setParentId] = useState<string | null>(null);
+  // Chosen categories with their paths, for the pickers (they search the server; the request sends the ids).
+  const [parent, setParent] = useState<Pick<Category, "id" | "path"> | null>(null);
+  const parentId = parent?.id ?? null;
   const [icon, setIcon] = useState<string | null>(null);
-  const [existingId, setExistingId] = useState<string | null>(null);
+  const [existing, setExisting] = useState<Pick<Category, "id" | "path"> | null>(null);
+  const existingId = existing?.id ?? null;
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useResetOnOpen(visible, request?.id ?? "", () => {
     setMode("new");
     setName(request?.name ?? "");
-    setParentId(request?.parent_id ?? null);
+    setParent(request?.parent ? { id: request.parent.id, path: request.parent.path } : null);
     setIcon(null);
-    setExistingId(null);
+    setExisting(null);
     setAnswer("");
     setError(null);
   });
@@ -190,8 +192,6 @@ function AddCategoryDialog({ request, onHide }: { request: CategoryRequest | nul
     confirmSubmit(mode === "existing" ? "this answer" : "this category", () => save.mutateAsync());
   };
 
-  const categories = tree.data ?? [];
-
   return (
     <Dialog header={request ? `Add "${request.name}"` : ""} visible={visible} onHide={onHide} style={{ width: "min(32rem, 95vw)" }} closable={!save.isPending}>
       <form className="space-y-4" noValidate onSubmit={submit}>
@@ -202,7 +202,7 @@ function AddCategoryDialog({ request, onHide }: { request: CategoryRequest | nul
               <InputText value={name} onChange={(e) => setName(e.target.value)} className="w-full" />
             </Field>
             <Field label="Inside" hint={request?.parent ? `The shop suggested ${request.parent.path}.` : "Leave empty for a top category."}>
-              <CategoryPicker categories={categories} value={parentId} onChange={setParentId} placeholder="At the top" showClear disabled={(c) => c.depth >= LIMITS.categoryDepth} />
+              <CategoryPicker canHold="new" value={parentId} label={parent?.path} onChange={(_, c) => setParent(c)} placeholder="At the top" showClear />
             </Field>
             {!parentId && (
               <Field label="Icon">
@@ -212,7 +212,7 @@ function AddCategoryDialog({ request, onHide }: { request: CategoryRequest | nul
           </>
         ) : (
           <Field label="The category that fits" required>
-            <CategoryPicker categories={categories.filter((c) => c.is_active)} value={existingId} onChange={setExistingId} />
+            <CategoryPicker active value={existingId} label={existing?.path} onChange={(_, c) => setExisting(c)} />
           </Field>
         )}
         <Field label="Note to the shop" hint="Optional. Sent with the news.">

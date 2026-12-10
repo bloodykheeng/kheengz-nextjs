@@ -1,69 +1,54 @@
 "use client";
 
 import React from "react";
-import { Dropdown } from "primereact/dropdown";
+import { useQuery } from "@tanstack/react-query";
+import InfiniteSelect, { type Option } from "@/components/dashboard/forms/InfiniteSelect";
+import { getCategory, pickCategories } from "@/services/catalogue/catalogue-service";
 import type { Category } from "@/services/types/catalogue";
 
 /**
- * Choose a category by its path ("Household › Kitchen › Basins"), searchable. The list is the whole
- * tree in tree order, so a parent reads above its children; `disabled` greys out the ones that cannot
- * be chosen (a category's own branch when moving it, a branch already four deep).
+ * Choose a category by its path ("Household › Kitchen › Basins"), searched on the server a page at a time (D42:
+ * the tree is never loaded whole). With nothing typed it offers the top categories; typing looks through every
+ * level. `active` offers only categories that are on; `canHold` ("new", or the id of a category being moved) only
+ * those it may go inside, as the API decides (its own branch and anything too deep are left out).
+ *
+ * The form keeps the id; `label` is the chosen category's path when the caller has it, otherwise it is read once.
  */
 export default function CategoryPicker({
-  categories,
   value,
+  label,
   onChange,
+  active,
+  canHold,
   placeholder = "Choose a category",
   invalid,
-  disabled,
-  showClear,
-  id,
+  showClear = false,
 }: {
-  categories: Category[];
   value: string | null;
-  onChange: (id: string | null) => void;
+  label?: string | null;
+  onChange: (id: string | null, category: Category | null) => void;
+  active?: boolean;
+  canHold?: string;
   placeholder?: string;
   invalid?: boolean;
-  disabled?: (c: Category) => boolean;
   showClear?: boolean;
-  id?: string;
 }) {
-  const options = categories.map((c) => ({ ...c, disabled: disabled?.(c) ?? false }));
+  // Only when the caller does not know the path of what is chosen (an edit opened from an id).
+  const known = useQuery({ queryKey: ["category", value], queryFn: () => getCategory(value!), enabled: !!value && !label });
+  const selected: Option | null = value ? { value, label: label ?? known.data?.path ?? "" } : null;
 
   return (
-    <Dropdown
-      inputId={id}
-      value={value}
-      options={options}
-      optionValue="id"
-      optionLabel="path"
-      optionDisabled="disabled"
-      onChange={(e) => onChange(e.value ?? null)}
-      filter
-      filterBy="path"
-      filterPlaceholder="Type to search, like basins"
+    <InfiniteSelect
+      queryKey={["categories", "pick", active ? "active" : "all", canHold ?? ""]}
+      queryFn={({ page, search }) => pickCategories({ page, search, active, canHold })}
+      mapOption={(c: Category) => ({ value: c.id, label: c.path, note: c.is_active ? undefined : "Off", data: c })}
+      value={selected}
+      onChange={(option) => onChange(option?.value ?? null, (option?.data as Category | undefined) ?? null)}
       placeholder={placeholder}
-      showClear={showClear}
+      searchPlaceholder="Type to search, like basins"
+      loading={!!value && !label && known.isPending}
       invalid={invalid}
-      className="w-full"
-      emptyFilterMessage="No category matches. Ask for a new one."
-      itemTemplate={(c: Category) => (
-        <span className="flex items-center gap-2" style={{ paddingLeft: `${(c.depth - 1) * 0.9}rem` }}>
-          {c.icon && <span className={`pi ${c.icon} text-xs text-(--text-muted)`} aria-hidden />}
-          <span className={c.depth === 1 ? "font-medium" : ""}>{c.name}</span>
-          {!c.is_active && <span className="text-xs text-(--text-muted)">(off)</span>}
-        </span>
-      )}
-      valueTemplate={(c: Category | null, props) => (c ? <span>{c.path}</span> : <span>{props.placeholder}</span>)}
+      clearable={showClear}
     />
   );
-}
-
-/** The ids of `category` and everything under it, from the flat tree. */
-export function branchOf(categories: Category[], id: string): Set<string> {
-  const branch = new Set([id]);
-  for (const c of categories) {
-    if (c.parent_id && branch.has(c.parent_id)) branch.add(c.id);
-  }
-  return branch;
 }
