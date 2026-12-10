@@ -16,7 +16,9 @@ export const menuGroups: NavGroup[] = [
     label: "Selling",
     items: [
       { id: "my-business", label: "My business", href: "/dashboard/vendor", iconName: "shop", permission: "run shops" },
-      { id: "my-shops", label: "My shops", href: "/dashboard/shops", iconName: "orders", permission: "run shops" },
+      { id: "my-shops", label: "My shops", href: "/dashboard/shops", iconName: "shop", permission: "run shops", hideWithPermission: "view vendors" },
+      { id: "my-orders", label: "Orders", href: "/dashboard/orders", iconName: "orders", permission: "run shops", hideWithPermission: "view orders" },
+      { id: "riders", label: "Riders", href: "/dashboard/riders", iconName: "delivery", permission: "run shops", hideWithPermission: "view orders" },
     ],
   },
   {
@@ -26,6 +28,8 @@ export const menuGroups: NavGroup[] = [
     items: [
       { id: "vendors", label: "Vendors", href: "/dashboard/vendors", iconName: "people", permission: "view vendors" },
       { id: "shops", label: "Shops", href: "/dashboard/shops", iconName: "shop", permission: "view vendors" },
+      { id: "orders", label: "Orders", href: "/dashboard/orders", iconName: "orders", permission: "view orders" },
+      { id: "delivery-areas", label: "Delivery areas", href: "/dashboard/delivery-areas", iconName: "delivery", permission: "manage delivery areas" },
     ],
   },
   {

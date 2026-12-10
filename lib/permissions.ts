@@ -17,6 +17,9 @@ export const PERMISSIONS = [
   "manage vendors",
   "run shops",
   "manage catalogue",
+  "view orders",
+  "manage orders",
+  "manage delivery areas",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

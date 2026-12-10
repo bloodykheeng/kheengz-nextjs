@@ -61,6 +61,7 @@ export default function AppSidebar({ groups }: AppSidebarProps) {
       }
       if (item.href && !canAccessRoute(role, item.href)) return null;
       if (item.permission && !can(item.permission)) return null;
+      if (item.hideWithPermission && can(item.hideWithPermission)) return null;
       return item;
     };
 

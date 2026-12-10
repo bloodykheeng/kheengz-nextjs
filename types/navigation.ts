@@ -20,6 +20,12 @@ export interface NavItem {
    * Omit when the page has no read gate on the API. Parent items with `children` inherit visibility from them.
    */
   permission?: Permission;
+  /**
+   * Hide this entry from anyone who also holds this permission. Admin holds every Vendor
+   * permission, so a vendor's "My shops" or "Orders" would otherwise sit beside the
+   * marketplace's own entry for the same page.
+   */
+  hideWithPermission?: Permission;
 }
 
 export interface NavGroup {

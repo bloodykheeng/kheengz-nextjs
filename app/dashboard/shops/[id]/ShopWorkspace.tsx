@@ -112,6 +112,9 @@ function ShopActions({ shop, vendor, isOwner, reviewer }: { shop: Shop; vendor: 
       <Link href={`/dashboard/shops/${shop.id}/look`} className="p-button p-button-outlined gap-2">
         <span className="pi pi-palette" aria-hidden /> Look and homepage
       </Link>
+      <Link href={`/dashboard/shops/${shop.id}/delivery`} className="p-button p-button-outlined gap-2">
+        <span className="pi pi-truck" aria-hidden /> Delivery
+      </Link>
       {isOwner && (shop.status === "Draft" || shop.status === "Changes requested") && (
         <Button icon="pi pi-send" label="Send for review" loading={act.isPending && act.variables?.action === "submit"}
           onClick={plain("submit", `Send ${shop.name} for review?`, "You cannot edit it while it is being reviewed. We will tell you as soon as it is decided.", "Send for review")} />

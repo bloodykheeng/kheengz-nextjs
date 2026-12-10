@@ -13,15 +13,18 @@
 const COMMON = ["/dashboard", "/dashboard/profile", "/dashboard/notifications"];
 
 // The marketplace: reviewers see every vendor and shop, and their products (D31, D35).
-const MARKETPLACE = ["/dashboard/vendors", "/dashboard/shops", "/dashboard/products"];
+const MARKETPLACE = ["/dashboard/vendors", "/dashboard/shops", "/dashboard/products", "/dashboard/orders"];
 // A vendor's own business, the shops they run and their products (the API narrows to theirs).
 // A shop's product list and new product live under /dashboard/shops/{id}/products.
-const SELLING = ["/dashboard/vendor", "/dashboard/shops", "/dashboard/products"];
+// Their shops' orders and the riders who take them (docs/orders.md); a shop's delivery under /dashboard/shops/{id}.
+const SELLING = ["/dashboard/vendor", "/dashboard/shops", "/dashboard/products", "/dashboard/orders", "/dashboard/riders"];
 
 // The platform's people and its machinery: Admin only.
 const ADMINISTRATION = ["/dashboard/users"];
 // The marketplace's categories, attributes, units and shops' category requests (D32): Admin only.
 const CATALOGUE = ["/dashboard/catalogue"];
+// Kheengz's one list of delivery areas (D40): Admin only.
+const DELIVERY = ["/dashboard/delivery-areas"];
 const SETTINGS = ["/dashboard/roles", "/dashboard/queues", "/dashboard/audit-trail", "/dashboard/platform-settings"];
 
 /**
@@ -34,7 +37,7 @@ export function isDashboardRoute(pathname: string): boolean {
 }
 
 export const ROLE_ROUTES: Record<string, string[]> = {
-  Admin: [...COMMON, ...MARKETPLACE, ...CATALOGUE, ...ADMINISTRATION, ...SETTINGS],
+  Admin: [...COMMON, ...MARKETPLACE, ...CATALOGUE, ...DELIVERY, ...ADMINISTRATION, ...SETTINGS],
   Staff: [...COMMON, ...MARKETPLACE],
   Vendor: [...COMMON, ...SELLING],
 };

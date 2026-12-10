@@ -110,6 +110,15 @@ const SEVERITY: Record<string, Severity> = {
   "Taken down": "danger",
   Added: "success",
   Declined: "danger",
+  // shop orders (ShopOrderStatus)
+  Placed: "warning",
+  Confirmed: "info",
+  Packed: "info",
+  "Out for delivery": "info",
+  "Ready for collection": "info",
+  Delivered: "success",
+  Collected: "success",
+  Returned: "danger",
 };
 
 const LABEL: Record<string, string> = { Successful: "Paid" };
