@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
@@ -104,7 +103,8 @@ export default function ProductsList() {
     <div className="space-y-5">
       <PageHeader
         title={shop.data ? `${shop.data.name}: products` : "Products"}
-        subtitle={<>Each is a draft until you put it on sale. <Link href={`/dashboard/shops/${id}`} className="font-medium text-(--brand-ink) hover:underline">Back to the shop</Link></>}
+        subtitle="Each is a draft until you put it on sale."
+        back={{ href: `/dashboard/shops/${id}`, label: shop.data?.name ?? "The shop" }}
         actions={editable ? (
           <>
             <Button outlined icon="pi pi-chart-bar" label="Stock" onClick={() => router.push(`/dashboard/shops/${id}/stock`)} />

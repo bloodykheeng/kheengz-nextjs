@@ -66,7 +66,7 @@ export default function ShopMoney() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Money" subtitle={`${m.shop.name}: what ${APP_NAME} holds for it, what it owes, and every line behind it.`} actions={<Actions money={m} />} />
+      <PageHeader title="Money" subtitle={`${m.shop.name}: what ${APP_NAME} holds for it, what it owes, and every line behind it.`} back={{ href: `/dashboard/shops/${m.shop.id}`, label: m.shop.name }} actions={<Actions money={m} />} />
       <DebtBanner money={m} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={m.owed > 0 ? "Owed to Kheengz" : "Held for the shop"} value={ugx(m.owed > 0 ? m.owed : m.held)} icon="pi-wallet" tone={m.owed > 0 ? "danger" : "brand"}

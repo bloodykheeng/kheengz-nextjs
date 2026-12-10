@@ -47,6 +47,7 @@ export default function ShopLook() {
     <div className="space-y-6">
       <PageHeader
         title="Look and homepage"
+        back={{ href: `/dashboard/shops/${id}`, label: shop.data.name }}
         subtitle={<>How <strong>{shop.data.name}</strong> looks to buyers at {look.data.address}.</>}
         actions={
           <>

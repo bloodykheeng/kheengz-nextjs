@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FiClock, FiXCircle, FiServer } from "react-icons/fi";
+import { FiCheckCircle, FiClock, FiXCircle, FiServer } from "react-icons/fi";
 import { getJobStats } from "@/services/settings/jobs/jobs-service";
 
 function StatSkeleton() {
@@ -44,13 +44,22 @@ export default function StatCards() {
       color: "text-(--brand-ink)",
       bg: "bg-(--brand-light)",
     },
-    {
-      label: "Total failed",
-      value: total_failed,
-      icon: <FiXCircle size={22} />,
-      color: "text-(--color-danger)",
-      bg: "bg-red-50 dark:bg-red-950/30",
-    },
+    // Red only when something failed: a red 0 with a cross reads as an error (the owner, 10 Dec 2026).
+    total_failed > 0
+      ? {
+        label: "Total failed",
+        value: total_failed,
+        icon: <FiXCircle size={22} />,
+        color: "text-(--color-danger)",
+        bg: "bg-red-50 dark:bg-red-950/30",
+      }
+      : {
+        label: "Total failed",
+        value: total_failed,
+        icon: <FiCheckCircle size={22} />,
+        color: "text-(--text-primary)",
+        bg: "bg-(--brand-light)",
+      },
   ];
 
   return (

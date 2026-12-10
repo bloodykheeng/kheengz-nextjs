@@ -20,6 +20,7 @@ import { useBreadcrumbTitle } from "@/contexts/BreadcrumbContext";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
+import { useListReturn } from "@/lib/listReturn";
 import { dateTime } from "@/lib/format";
 import { ugandanLocal } from "@/lib/phone";
 import { applyServerErrors, phone, requiredText } from "@/lib/validation";
@@ -50,6 +51,7 @@ export default function ShopWorkspace() {
   const shop = shopQuery.data;
   const vendorQuery = useQuery({ queryKey: ["vendor", shop?.vendor_id], queryFn: () => getVendor(shop!.vendor_id), enabled: !!shop });
   useBreadcrumbTitle(shop?.name);
+  const shopsList = useListReturn("/dashboard/shops");
 
   if (shopQuery.isPending || vendorQuery.isPending || !shop || !vendorQuery.data) {
     return <ShopRecordSkeleton />;
@@ -70,6 +72,7 @@ export default function ShopWorkspace() {
             {can("view vendors") ? <Link href={`/dashboard/vendors/${vendor.id}`} className="font-medium text-(--brand-ink) hover:underline">{vendor.name}</Link> : vendor.name}
           </>
         }
+        back={{ href: shopsList, label: can("view vendors") ? "Shops" : "My shops" }}
         actions={<ShopActions shop={shop} vendor={vendor} isOwner={isOwner} reviewer={reviewer} />}
       />
       {shop.status_reason && ["Changes requested", "Rejected", "Suspended", "Closed"].includes(shop.status) && (

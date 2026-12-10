@@ -14,6 +14,7 @@ import { confirmAction } from "@/components/dashboard/ConfirmAction";
 import { ShopRecordSkeleton } from "@/components/dashboard/RecordSkeleton";
 import { Card, Field, PageHeader, StatusTag } from "@/components/dashboard/ui";
 import { useBreadcrumbTitle } from "@/contexts/BreadcrumbContext";
+import { useListReturn } from "@/lib/listReturn";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
@@ -57,6 +58,7 @@ export default function OrderDetail() {
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["shop-order", id], queryFn: () => getShopOrder(id) });
   useBreadcrumbTitle(query.data?.reference);
+  const ordersList = useListReturn("/dashboard/orders");
   const [asking, setAsking] = useState<null | "rider" | "Cancelled" | "Returned">(null);
 
   const move = useMutation({
@@ -87,6 +89,7 @@ export default function OrderDetail() {
     <div className="space-y-5">
       <PageHeader
         title={<span className="flex flex-wrap items-center gap-3"><span className="font-mono">{order.reference}</span><StatusTag status={order.status} raw /></span>}
+        back={{ href: ordersList, label: "Orders" }}
         subtitle={`${order.shop?.name ?? ""} · placed ${dateTime(order.placed_at ?? order.created_at)}${order.confirm_by ? ` · confirm by ${dateTime(order.confirm_by)}` : ""}`}
         actions={steps.length > 0 && (
           <>

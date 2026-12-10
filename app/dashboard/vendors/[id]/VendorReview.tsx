@@ -12,6 +12,7 @@ import VendorDocumentsCard from "@/components/dashboard/vendors/VendorDocumentsC
 import PayoutDestinationsCard, { ReasonDialog } from "@/components/dashboard/vendors/PayoutDestinationsCard";
 import VendorMembersCard from "@/components/dashboard/vendors/VendorMembersCard";
 import { useBreadcrumbTitle } from "@/contexts/BreadcrumbContext";
+import { useListReturn } from "@/lib/listReturn";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { decideVendor, getVendor, type VendorDecision } from "@/services/vendors/vendors-service";
@@ -28,6 +29,7 @@ export default function VendorReview() {
   const query = useQuery({ queryKey: ["vendor", id], queryFn: () => getVendor(id) });
   const vendor = query.data;
   useBreadcrumbTitle(vendor?.name);
+  const vendorsList = useListReturn("/dashboard/vendors");
 
   if (query.isPending || !vendor) return <VendorRecordSkeleton />;
 
@@ -39,6 +41,7 @@ export default function VendorReview() {
       <PageHeader
         title={<span className="flex flex-wrap items-center gap-3">{vendor.name} <StatusTag status={vendor.status} raw /></span>}
         subtitle={vendor.status_reason ? `${vendor.status}: ${vendor.status_reason}` : "Check the papers against the details, then decide."}
+        back={{ href: vendorsList, label: "Vendors" }}
         actions={decides ? <Decisions vendor={vendor} /> : undefined}
       />
       <div className="grid gap-5 xl:grid-cols-2">

@@ -45,7 +45,7 @@ export default function NewProduct() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="New product" subtitle={`For ${shop.data.name}. Save it as a draft, then add photos and put it on sale.`} />
+      <PageHeader title="New product" subtitle={`For ${shop.data.name}. Save it as a draft, then add photos and put it on sale.`} back={{ href: `/dashboard/shops/${shop.data.id}/products`, label: "Products" }} />
       <ProductForm shop={shop.data} product={null} saving={save.isPending} onSubmit={(payload, setError) => confirmSubmit("this product", () => save.mutateAsync({ payload, setError }))} />
     </div>
   );

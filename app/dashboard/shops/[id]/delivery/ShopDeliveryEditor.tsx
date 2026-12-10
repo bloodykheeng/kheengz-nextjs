@@ -81,6 +81,7 @@ function Editor({ shopId, shopName, shopStatus, saved, regions }: { shopId: stri
     <div className="space-y-5">
       <PageHeader
         title="Delivery"
+        back={{ href: `/dashboard/shops/${shopId}`, label: shopName }}
         subtitle={`Where ${shopName} delivers, for how much, and whether buyers may collect. Buyers see this at checkout.`}
         actions={editable && (
           <Button icon="pi pi-check" label="Save" disabled={!dirty || missingTime || (!pickup && served.size === 0)} loading={save.isPending}

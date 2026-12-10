@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Tag } from "primereact/tag";
 import { InputSwitch } from "primereact/inputswitch";
 import BaseChart from "@/components/common/charts/BaseChart";
@@ -14,8 +15,12 @@ import { ugx, ugxShort } from "@/lib/format";
  * thumb and mouse already are; on a phone they fill the width, two to a row, and a lone or last odd one takes the
  * whole row (docs/dashboard-patterns.md, "Action buttons"). Pass the buttons themselves, in a fragment, never in a
  * wrapper of their own: a wrapper is one cell, and its buttons fall back to the left.
+ *
+ * `back` is the way up, as a button named for where it goes ("← Home Nest Demo", "← Orders"), first among the
+ * actions (Letshego's record pages; the owner, 10 Dec 2026: a "Back to the shop" link in the subtitle was missed).
+ * A list's address comes from `useListReturn`, so it opens on the page, filters and search it was left at.
  */
-export function PageHeader({ title, subtitle, actions }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, actions, back }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       {/* The title keeps at least a third of the row; many buttons wrap onto more rows, still on the right. */}
@@ -23,8 +28,17 @@ export function PageHeader({ title, subtitle, actions }: { title: React.ReactNod
         <h1 className="truncate text-2xl font-bold text-(--text-primary)">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-(--text-muted)">{subtitle}</p>}
       </div>
-      {actions && (
+      {(actions || back) && (
         <div className="grid grid-cols-2 gap-2 *:w-full *:justify-center *:last:odd:col-span-2 sm:flex sm:max-w-[67%] sm:flex-wrap sm:items-center sm:justify-end sm:*:w-auto">
+          {back && (
+            <Link
+              href={back.href}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-(--border-color) bg-(--bg-card) px-4 text-sm font-semibold text-(--brand-ink) transition-colors hover:border-(--brand-mid) hover:bg-(--brand-light) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--brand)"
+            >
+              <span className="pi pi-arrow-left text-xs" aria-hidden />
+              <span className="truncate">{back.label}</span>
+            </Link>
+          )}
           {actions}
         </div>
       )}

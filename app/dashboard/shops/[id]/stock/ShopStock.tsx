@@ -82,7 +82,9 @@ export default function ShopStock() {
     <div className="space-y-5">
       <PageHeader
         title={shop.data ? `${shop.data.name}: stock` : "Stock"}
-        subtitle={<>What is free to sell, emptiest first. <Link href={`/dashboard/shops/${id}/products`} className="font-medium text-(--brand-ink) hover:underline">Products</Link></>}
+        subtitle="What is free to sell, emptiest first."
+        back={{ href: `/dashboard/shops/${id}`, label: shop.data?.name ?? "The shop" }}
+        actions={<Link href={`/dashboard/shops/${id}/products`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-(--brand) px-4 text-sm font-semibold text-(--brand-ink) hover:bg-(--brand-light)"><span className="pi pi-box text-xs" aria-hidden /> Products</Link>}
       />
       <PrimeReactDataTable<ShopStockRow>
         data={query.data?.data ?? []}
