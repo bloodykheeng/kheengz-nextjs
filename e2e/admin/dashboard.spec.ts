@@ -27,7 +27,9 @@ test("Roles & permissions shows Admin, Staff and Vendor", async ({ page }) => {
 });
 
 test("the audit trail shows sign-ins, where they came from, and credits DB-IP", async ({ page }) => {
-  await page.goto("/dashboard/audit-trail");
+  // The list opens on everything, newest first (dashboard-patterns §26), so the suite's own records come first;
+  // sign-ins are a search away, carried in the address.
+  await page.goto("/dashboard/audit-trail?search=logged%20in");
 
   await expect(page.getByText(/logged in/).first()).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Where" })).toBeVisible();
