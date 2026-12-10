@@ -4,10 +4,11 @@ import { test, expect } from "@playwright/test";
 test("the dashboard offers the Admin's shortcuts", async ({ page }) => {
   await page.goto("/dashboard");
 
-  for (const name of ["Users", "Roles & permissions", "Queues", "Audit trail"]) {
+  for (const name of ["Vendors", "Money", "Users", "Roles & permissions", "Queues", "Audit trail"]) {
     await expect(page.getByRole("main").getByRole("link", { name: new RegExp(name) })).toBeVisible();
   }
-  await expect(page.getByText("No sales yet")).toBeVisible();
+  // No made-up figures: sales show once there is a real report behind them.
+  await expect(page.getByText("No sales yet")).toHaveCount(0);
 });
 
 test("Users lists the seeded Admin", async ({ page }) => {

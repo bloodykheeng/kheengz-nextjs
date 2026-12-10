@@ -1,9 +1,13 @@
 /**
- * Orders, as kheengz-laravel serves them (docs/orders.md; workspace D7, D33, D34, D40). The enums mirror app/Enums.
+ * Orders, as kheengz-laravel serves them (docs/orders.md, docs/payments.md; workspace D7, D33, D34, D40, D41). The
+ * enums mirror app/Enums.
  */
+
+import type { Gateway, PaymentStatus } from "./money";
 
 /** App\Enums\ShopOrderStatus. */
 export type ShopOrderStatus =
+  | "Awaiting payment"
   | "Placed"
   | "Confirmed"
   | "Packed"
@@ -14,19 +18,19 @@ export type ShopOrderStatus =
   | "Cancelled"
   | "Returned";
 
-export const OPEN_STATUSES: ShopOrderStatus[] = ["Placed", "Confirmed", "Packed", "Out for delivery", "Ready for collection"];
+export const OPEN_STATUSES: ShopOrderStatus[] = ["Awaiting payment", "Placed", "Confirmed", "Packed", "Out for delivery", "Ready for collection"];
 
 /** App\Enums\Fulfilment. */
 export type Fulfilment = "Delivery" | "Collect";
 
-/** App\Enums\PaymentMethod. Online methods arrive with step 6. */
+/** App\Enums\PaymentMethod. Mobile Money and card are paid online, in one payment per order (D41). */
 export type PaymentMethod = "Pay on delivery" | "Mobile Money" | "Card";
 
 /** App\Enums\OrderActor. */
 export type OrderActor = "Buyer" | "Shop" | "Kheengz" | "Automatic";
 
 /** Order::summary(). */
-export type OrderSummary = "In progress" | "Completed" | "Cancelled" | "Closed";
+export type OrderSummary = "Awaiting payment" | "In progress" | "Completed" | "Cancelled" | "Closed";
 
 // ── Delivery areas ────────────────────────────────────────────────────────────
 
@@ -128,6 +132,8 @@ export interface Quote {
   items_total: number;
   delivery_total: number;
   total: number;
+  /** What is paid online now, the wallets on, and whether no money moves (PAYMENT_DRIVER=sandbox). */
+  pay_online: { total: number; gateways: Gateway[]; sandbox: boolean };
   can_place: boolean;
 }
 
@@ -177,6 +183,10 @@ export interface OrderPart {
   status: ShopOrderStatus;
   fulfilment: Fulfilment;
   payment_method: PaymentMethod;
+  paid_at: string | null;
+  /** Owed back to the buyer: a part paid online that was cancelled or came back. */
+  refund_due: number;
+  refunded_at: string | null;
   delivery_fee: number;
   usual_time: string | null;
   items_total: number;
@@ -202,8 +212,30 @@ export interface BuyerOrder {
   items_total: number;
   delivery_total: number;
   total: number;
+  /** The parts still awaiting payment, together. */
+  to_pay_online: number;
+  /** The latest online payment, for the waiting screen. */
+  payment?: BuyerPayment | null;
+  /** When unpaid parts are cancelled. */
+  /** The wallets a payment may go through now; empty when nothing is left to pay online. */
+  pay_gateways: Gateway[];
+  pay_by: string | null;
   created_at: string;
   parts: OrderPart[];
+}
+
+export interface BuyerPayment {
+  id: string;
+  status: PaymentStatus;
+  gateway: Gateway;
+  method: PaymentMethod;
+  amount: number;
+  failure_reason: string | null;
+  is_sandbox: boolean;
+  phone: string | null;
+  /** Card: MarzPay's card page, while the payment is Pending. */
+  redirect_url: string | null;
+  created_at: string;
 }
 
 // ── The dashboard ─────────────────────────────────────────────────────────────
@@ -218,6 +250,12 @@ export interface ShopOrder {
   next: ShopOrderStatus[];
   fulfilment: Fulfilment;
   payment_method: PaymentMethod;
+  paid_at: string | null;
+  refund_due: number;
+  refunded_at: string | null;
+  refund_reference: string | null;
+  refunded_by?: string | null;
+  payment: { gateway: Gateway; method: PaymentMethod; phone: string | null; provider_reference: string | null } | null;
   delivery_fee: number;
   usual_time: string | null;
   items_total: number;
@@ -233,6 +271,8 @@ export interface ShopOrder {
   note: string | null;
   items?: OrderItem[];
   changes?: { id: string; from: ShopOrderStatus | null; to: ShopOrderStatus; actor: OrderActor; by: string | null; reason: string | null; at: string }[];
+  /** When the shop got it: at once for pay on delivery, once paid for a part paid online. */
+  placed_at: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -88,6 +88,7 @@ export default function ShopWorkspace() {
 }
 
 function ShopActions({ shop, vendor, isOwner, reviewer }: { shop: Shop; vendor: Vendor; isOwner: boolean; reviewer: boolean }) {
+  const { can } = usePermissions();
   const toast = usePrimeReactToast();
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState<null | { action: ShopAction; header: string; label: string }>(null);
@@ -102,7 +103,7 @@ function ShopActions({ shop, vendor, isOwner, reviewer }: { shop: Shop; vendor: 
     confirmAction({ header, message, acceptLabel, danger, accept: () => act.mutateAsync({ action }) });
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
       <Link href={`/dashboard/shops/${shop.id}/products`} className="p-button p-button-outlined gap-2">
         <span className="pi pi-box" aria-hidden /> Products
       </Link>
@@ -115,6 +116,11 @@ function ShopActions({ shop, vendor, isOwner, reviewer }: { shop: Shop; vendor: 
       <Link href={`/dashboard/shops/${shop.id}/delivery`} className="p-button p-button-outlined gap-2">
         <span className="pi pi-truck" aria-hidden /> Delivery
       </Link>
+      {(isOwner || can("view payments")) && (
+        <Link href={`/dashboard/shops/${shop.id}/money`} className="p-button p-button-outlined gap-2">
+          <span className="pi pi-wallet" aria-hidden /> Money
+        </Link>
+      )}
       {isOwner && (shop.status === "Draft" || shop.status === "Changes requested") && (
         <Button icon="pi pi-send" label="Send for review" loading={act.isPending && act.variables?.action === "submit"}
           onClick={plain("submit", `Send ${shop.name} for review?`, "You cannot edit it while it is being reviewed. We will tell you as soon as it is decided.", "Send for review")} />
@@ -145,7 +151,7 @@ function ShopActions({ shop, vendor, isOwner, reviewer }: { shop: Shop; vendor: 
         onHide={() => setAsking(null)}
         onSubmit={(reason) => act.mutateAsync({ action: asking!.action, reason })}
       />
-    </div>
+    </>
   );
 }
 

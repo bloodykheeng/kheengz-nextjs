@@ -11,7 +11,9 @@ import { solidPng } from "../helpers/png";
  * tagline, a Questions block) and a buyer finds it on the storefront, picks a colour and can order.
  * The seller delivers across Kampala; a buyer on a phone orders two through the cart and checkout (code
  * by SMS), the shop confirms, sends it out with a new rider and marks it delivered, and the buyer tracks
- * it. The Admin adds the category and takes the product down. The throwaway e2e-… account and its vendor go at teardown.
+ * it. Another buyer pays by Mobile Money in the sandbox (declined, then paid through the other wallet); the shop
+ * sees the order only once paid, cancels it, and pays what it then owes by a prompt; Kheengz records the refund.
+ * The Admin adds the category and takes the product down. The throwaway e2e-… account and its vendor go at teardown.
  */
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@kheengz.com";
 const PASSWORD = process.env.E2E_PASSWORD ?? "Kheengz@2026";
@@ -22,6 +24,7 @@ const PRODUCT = `Round Basin ${stamp}`;
 const REQUESTED = `Water filters ${stamp}`;
 // A buyer's phone of their own each run, so the code limits per phone never carry over.
 const BUYER = { name: "Grace Atim", phone: `0772${stamp.slice(-6)}` };
+const PAYER = { name: "Peter Okello", phone: `0773${stamp.slice(-6)}` };
 
 test.describe.configure({ mode: "serial" });
 
@@ -328,6 +331,93 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   await expect(track.getByText("Delivered. Thank you for buying.")).toBeVisible();
   await expect(track.getByText("Plot 4, Ntinda Road")).toHaveCount(0);
   await stranger.close();
+  await phone.close();
+});
+
+test("a buyer pays by Mobile Money, the shop cancels, pays what it then owes, and Kheengz refunds the buyer", async ({ page, browser }) => {
+  // The buyer, on a phone: one basin delivered, paid now by Mobile Money (the sandbox plays the phone).
+  const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+  const buyer = await phone.newPage();
+  await buyer.goto(`/s/${SHOP.slug}`);
+  await buyer.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
+  await buyer.getByRole("button", { name: "Red" }).click();
+  await buyer.getByRole("button", { name: "Buy now" }).click();
+  await buyer.getByLabel("Your phone number").fill(PAYER.phone);
+  await buyer.getByRole("button", { name: "Send code" }).click();
+  await expect(buyer.getByLabel(/^Enter the code we sent to/)).toBeVisible();
+  await buyer.getByLabel(/^Enter the code we sent to/).fill(smsCodeFor(`256${PAYER.phone.slice(1)}`));
+  await buyer.getByRole("button", { name: "Confirm", exact: true }).click();
+  await buyer.getByRole("combobox", { name: /^Your area/ }).selectOption({ label: "Ntinda" });
+  await buyer.getByLabel(/^Street, building or landmark/).fill("Plot 4, Ntinda Road, blue gate");
+  await buyer.getByRole("radio", { name: /Pay now by Mobile Money/ }).check();
+  await expect(buyer.getByRole("heading", { name: /^Paying UGX [\d,]+ now$/ })).toBeVisible();
+  await buyer.getByLabel(/^Your name/).fill(PAYER.name);
+  expect(await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await buyer.getByRole("button", { name: /^Place order and pay UGX/ }).click();
+
+  await expect(buyer.getByRole("heading", { name: /^One step left: pay for order KZ\d+$/ })).toBeVisible();
+  const number = new URL(buyer.url()).pathname.split("/").pop()!;
+  const part = `${number}-1`;
+
+  // The shop does not see it before the money lands.
+  await signIn(page, SELLER.email, "Basins2026");
+  await page.goto("/dashboard/orders?view=all");
+  await expect(page.getByRole("row").filter({ hasText: part })).toHaveCount(0);
+
+  // Declined on the phone, then paid through the other wallet.
+  await buyer.getByRole("button", { name: "Decline" }).click();
+  // By its words: after a client navigation Next's route announcer is an alert too.
+  await expect(buyer.getByRole("alert").filter({ hasText: "did not go through" })).toContainText("The payment did not go through. The payment was declined on the phone.");
+  await buyer.getByRole("radio", { name: "OlyCash" }).check();
+  await buyer.getByRole("button", { name: /^Send the prompt for UGX/ }).click();
+  await expect(buyer.getByText("Through OlyCash.", { exact: false })).toBeVisible();
+  await buyer.getByRole("button", { name: "Approve" }).click();
+  await expect(buyer.getByRole("heading", { name: "Thank you, Peter." })).toBeVisible();
+  await expect(buyer.getByText("Paid by Mobile Money")).toBeVisible();
+
+  // Now the shop has it, paid; it cancels, and is warned the buyer is refunded from its balance.
+  await page.reload();
+  await openRow(page, part);
+  await expect(page.getByText("Mobile Money (OlyCash)")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  const cancel = page.getByRole("dialog", { name: `Cancel ${part}?` });
+  await expect(cancel).toContainText("Kheengz refunds it in full and it comes off the shop's balance");
+  await cancel.getByRole("textbox").fill("Out of red ones today");
+  await cancel.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByText(`${part} is Cancelled.`)).toBeVisible();
+  await expect(page.getByText(/owed to the buyer$/)).toBeVisible();
+
+  // The sale was paid out, so the refund leaves the shop owing; it pays by a prompt to its phone.
+  await page.goto("/dashboard/shops");
+  await openRow(page, new RegExp(SHOP.name));
+  await page.getByRole("link", { name: "Money" }).click();
+  await expect(page.getByText("Owed to Kheengz")).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Refund" }).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Send a prompt for UGX/ }).click();
+  await page.getByRole("dialog", { name: /^Pay UGX [\d,]+\?$/ }).getByRole("button", { name: "Send the prompt" }).click();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Held for the shop")).toBeVisible();
+  await page.screenshot({ path: "test-results/shop-money.png", fullPage: true });
+
+  // Kheengz sends the buyer's money back from OlyCash, then records it.
+  const office = await browser.newContext();
+  const admin = await office.newPage();
+  await signIn(admin, ADMIN_EMAIL, PASSWORD);
+  await admin.goto("/dashboard/refunds");
+  await admin.getByRole("row").filter({ hasText: part }).getByRole("button", { name: "Record the refund" }).click();
+  const refund = admin.getByRole("dialog", { name: "Record a refund" });
+  await expect(refund).toContainText("from OlyCash's own dashboard");
+  await refund.getByLabel(/^Refund reference/).fill(`OLY-E2E-${stamp}`);
+  await refund.getByRole("button", { name: "Record it" }).click();
+  await confirmSave(admin);
+  await expect(admin.getByText("Refund recorded.")).toBeVisible();
+  await admin.goto("/dashboard/refunds?view=done");
+  await expect(admin.getByRole("row").filter({ hasText: part })).toContainText(`OLY-E2E-${stamp}`);
+  await office.close();
+
+  // The buyer's page says it is refunded.
+  await buyer.reload();
+  await expect(buyer.getByText("Cancelled. You paid for it, so it is refunded.")).toBeVisible();
   await phone.close();
 });
 

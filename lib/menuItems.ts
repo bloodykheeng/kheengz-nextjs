@@ -33,6 +33,17 @@ export const menuGroups: NavGroup[] = [
     ],
   },
   {
+    // Kheengz's money (D41; docs/payments.md): balances and debts, payments, payouts, refunds owed to buyers.
+    id: "money",
+    label: "Money",
+    items: [
+      { id: "money", label: "Overview", href: "/dashboard/money", iconName: "wallet", permission: "view payments" },
+      { id: "payments", label: "Payments", href: "/dashboard/payments", iconName: "payments", permission: "view payments" },
+      { id: "payouts", label: "Payouts", href: "/dashboard/payouts", iconName: "ledger", permission: "view payments" },
+      { id: "refunds", label: "Refunds", href: "/dashboard/refunds", iconName: "counter", permission: "view payments" },
+    ],
+  },
+  {
     // The marketplace's own lists, kept by the Admin (D32).
     id: "catalogue",
     label: "Catalogue",

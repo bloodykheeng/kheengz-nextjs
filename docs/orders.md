@@ -39,10 +39,13 @@ line or a shop that stopped delivering shows at once.
 1. **Your phone.** `PhoneConfirm` sends the code and checks it; the token is stored and the buyer's name and saved
    addresses fill the form. A browser that already has a token skips this.
 2. **Where to.** A saved address, or an area (regions as groups) and a street.
-3. **Each shop.** Delivery with its fee and usual time, or collection, and how to pay; the reason when one is not
-   possible (the shop does not deliver there, pay on delivery is over its limit).
-4. **Your details.** Name, an optional email for a receipt, a note.
-5. **Place order, UGX ...** One `checkout_id` (a ULID from `lib/ulid.ts`) per visit to the page, so a double tap
+3. **Each shop.** Delivery with its fee and usual time, or collection, and how to pay (on delivery or collection,
+   Mobile Money, card); the reason when one is not possible (the shop does not deliver there, pay on delivery is
+   over its limit, the shop does not take cards).
+4. **Paying now** (only when a shop is paid online): the wallet (MarzPay or OlyCash, those switched on) and the
+   number to prompt, the buyer's own by default. One online way per order.
+5. **Your details.** Name, an optional email for a receipt, a note.
+6. **Place order (and pay UGX ...)** One `checkout_id` (a ULID from `lib/ulid.ts`) per visit to the page, so a double tap
    or a retry places it once. Then the cart lines that were bought go, and the buyer lands on the order page.
 
 ## The order page
@@ -53,6 +56,11 @@ What the total means follows the status (pay on delivery, paid, nothing to pay),
 parts still going ahead. A part the shop has not confirmed can be cancelled with an optional reason ("Cancel this
 order" with one shop). The page refetches every 30 seconds while something is in progress.
 
+**Paying** (workspace D41; kheengz-laravel `docs/payments.md`): while a part is Awaiting payment, the page opens
+with "One step left" and the pay panel: the prompt on its way (it refetches every 3 seconds while it is out), the
+card page, or why it failed with another wallet or number to try. In the sandbox it shows Approve and Decline. An
+order not paid by the time it shows is cancelled. A paid part that is cancelled says it is refunded.
+
 ## Dashboard
 
 | Address | Who | What | Code |
@@ -62,6 +70,9 @@ order" with one shop). The page refetches every 30 seconds while something is in
 | `/dashboard/riders` | a vendor's people | the vendor's boda riders: add, edit, delete one who carried nothing | `app/dashboard/riders/` |
 | `/dashboard/shops/<id>/delivery` | a vendor's people | collection on or off, and per region the areas served with fee, usual time and pay on delivery | `app/dashboard/shops/[id]/delivery/` |
 | `/dashboard/delivery-areas` | Admin (`manage delivery areas`) | Kheengz's one list of regions and areas, in order | `app/dashboard/delivery-areas/` |
+| `/dashboard/shops/<id>/money` | the vendor's Owners; Staff and Admin (`view payments`) | balance or debt and the limits, the payout on its way or why none is going, paying a debt by Mobile Money, the ways buyers pay online, every ledger line and payout. Admin also adjusts the balance and pays out by hand | `app/dashboard/shops/[id]/money/` |
+| `/dashboard/money` | Staff and Admin (`view payments`) | held for shops, owed by them, commission, the MarzPay wallet, what needs someone; every shop's balance, owing first | `app/dashboard/money/` |
+| `/dashboard/payments`, `/payouts`, `/refunds` | Staff and Admin (`view payments`) | every payment attempt, every payout, the refunds owed to buyers. Admin (`manage payments`) records refunds and sends a failed payout again | `app/dashboard/payments/` etc. |
 
 - **Moving an order** asks first, naming what the buyer is told. Out for delivery asks for the rider: a saved one,
   or a name and phone that become a saved rider. Cancel and Came back ask why.
@@ -71,6 +82,9 @@ order" with one shop). The page refetches every 30 seconds while something is in
   and "Use for ticked" copy the bar's terms onto areas; everything is saved at once.
 - Admin holds every Vendor permission, so the vendor's own entries ("My shops", "Orders", "Riders") are hidden
   from anyone who also has the marketplace's (`hideWithPermission` in `lib/menuItems.ts`).
+
+- **The order's Payment card** shows how it was paid, when, the gateway reference (Kheengz only) and any refund
+  owed or sent. Cancelling a part paid online warns that the buyer is refunded from the shop's balance.
 
 Statuses are coloured by `StatusTag` (`components/dashboard/ui.tsx`): Placed amber, the steps on the way blue,
 Delivered and Collected green, Returned red, Cancelled grey.

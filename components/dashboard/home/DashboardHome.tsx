@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { canAccessRoute } from "@/lib/routeAccess";
 import type { Permission } from "@/lib/permissions";
-import { Card, EmptyState, PageHeader } from "@/components/dashboard/ui";
+import { PageHeader } from "@/components/dashboard/ui";
 import { useTimeGreeting } from "@/hooks/useTimeGreeting";
 
 interface Shortcut {
@@ -19,22 +19,25 @@ interface Shortcut {
 
 // Only pages that exist: each Phase 1 module adds its own (orders, products, payouts) and the
 // figures for this page (sales today, orders waiting, money paid out).
+// In the sidebar's order (lib/menuItems.ts). The reviewer's card comes before the vendor's for the same page, so
+// an Admin, who also holds "run shops", sees "Shops", not "My shops" (the first card per page wins below).
 const SHORTCUTS: Shortcut[] = [
-  { href: "/dashboard/vendor", label: "My business", body: "Your papers, where you are paid, your people.", icon: "pi-briefcase", permission: "run shops" },
-  { href: "/dashboard/shops", label: "My shops", body: "Open shops and send each for review.", icon: "pi-shop", permission: "run shops" },
-  { href: "/dashboard/orders", label: "Orders", body: "Every shop's orders, and the ones waiting too long.", icon: "pi-shopping-bag", permission: "view orders" },
-  { href: "/dashboard/orders", label: "Orders", body: "Confirm, pack and send out what buyers ordered.", icon: "pi-shopping-bag", permission: "run shops" },
-  { href: "/dashboard/riders", label: "Riders", body: "The boda riders who take your orders out.", icon: "pi-truck", permission: "run shops" },
   { href: "/dashboard/vendors", label: "Vendors", body: "Check applications and papers, approve or suspend.", icon: "pi-id-card", permission: "view vendors" },
   { href: "/dashboard/shops", label: "Shops", body: "Review shops waiting to open.", icon: "pi-shop", permission: "view vendors" },
-  { href: "/dashboard/catalogue/categories", label: "Categories", body: "The marketplace's tree and what buyers filter by.", icon: "pi-sitemap", permission: "manage catalogue" },
-  { href: "/dashboard/catalogue/requests", label: "Category requests", body: "Shops asking for a category the tree lacks.", icon: "pi-inbox", permission: "manage catalogue" },
-  { href: "/dashboard/delivery-areas", label: "Delivery areas", body: "The places shops can deliver to, by region.", icon: "pi-map-marker", permission: "manage delivery areas" },
+  { href: "/dashboard/orders", label: "Orders", body: "Every shop's orders, and the ones waiting too long.", icon: "pi-shopping-bag", permission: "view orders" },
+  { href: "/dashboard/money", label: "Money", body: "What shops are owed or owe, refunds and failed payouts.", icon: "pi-wallet", permission: "view payments" },
   { href: "/dashboard/users", label: "Users", body: "Add Admins, Staff and vendors, and turn accounts on or off.", icon: "pi-users", permission: "view users" },
-  { href: "/dashboard/roles", label: "Roles & permissions", body: "Choose what each role may see and do.", icon: "pi-shield", permission: "manage roles" },
-  { href: "/dashboard/queues", label: "Queues", body: "Emails, SMS and other work waiting or failed.", icon: "pi-list", permission: "view queue" },
-  { href: "/dashboard/audit-trail", label: "Audit trail", body: "Who changed what, when, and from where.", icon: "pi-history", permission: "view activity logs" },
+  { href: "/dashboard/catalogue/requests", label: "Category requests", body: "Shops asking for a category the tree lacks.", icon: "pi-inbox", permission: "manage catalogue" },
+  { href: "/dashboard/catalogue/categories", label: "Categories", body: "The marketplace's tree and what buyers filter by.", icon: "pi-sitemap", permission: "manage catalogue" },
+  { href: "/dashboard/delivery-areas", label: "Delivery areas", body: "The places shops can deliver to, by region.", icon: "pi-map-marker", permission: "manage delivery areas" },
   { href: "/dashboard/platform-settings", label: "Platform settings", body: "Commission, fees, debt limits, ways to pay.", icon: "pi-sliders-h", permission: "manage settings" },
+  { href: "/dashboard/roles", label: "Roles & permissions", body: "Choose what each role may see and do.", icon: "pi-shield", permission: "manage roles" },
+  { href: "/dashboard/audit-trail", label: "Audit trail", body: "Who changed what, when, and from where.", icon: "pi-history", permission: "view activity logs" },
+  { href: "/dashboard/queues", label: "Queues", body: "Emails, SMS and other work waiting or failed.", icon: "pi-list", permission: "view queue" },
+  { href: "/dashboard/vendor", label: "My business", body: "Your papers, where you are paid, your people.", icon: "pi-briefcase", permission: "run shops" },
+  { href: "/dashboard/shops", label: "My shops", body: "Open shops and send each for review.", icon: "pi-shop", permission: "run shops" },
+  { href: "/dashboard/orders", label: "Orders", body: "Confirm, pack and send out what buyers ordered.", icon: "pi-shopping-bag", permission: "run shops" },
+  { href: "/dashboard/riders", label: "Riders", body: "The boda riders who take your orders out.", icon: "pi-truck", permission: "run shops" },
 ];
 
 /** Greets the person, links to what their role can open, and holds the place for the shop's figures. */
@@ -68,9 +71,6 @@ export default function DashboardHome() {
         </div>
       )}
 
-      <Card title="Sales">
-        <EmptyState icon="pi-shopping-bag" title="No sales yet" body="Orders, money received and payouts will show here as they come in." />
-      </Card>
     </div>
   );
 }

@@ -24,6 +24,7 @@ import type { ShopOrder, ShopOrderStatus } from "@/services/types/orders";
 
 /** What each next step's button says, and what the shop is told it means. */
 const STEP: Record<ShopOrderStatus, { label: string; icon: string; message: string; danger?: boolean }> = {
+  "Awaiting payment": { label: "Awaiting payment", icon: "pi-wallet", message: "" },
   Placed: { label: "Placed", icon: "pi-inbox", message: "" },
   Confirmed: { label: "Confirm order", icon: "pi-check", message: "The buyer is told by SMS that you have it in hand." },
   Packed: { label: "Mark packed", icon: "pi-box", message: "Packed and waiting for the rider or the buyer." },
@@ -42,8 +43,9 @@ const STEP: Record<ShopOrderStatus, { label: string; icon: string; message: stri
  */
 /** What the total means now: still to collect, collected, or nothing to collect. */
 function totalLabel(order: ShopOrder): string {
+  if (order.refund_due > 0) return order.refunded_at ? "Total (refunded to the buyer)" : "Total (to refund to the buyer)";
   if (order.status === "Cancelled" || order.status === "Returned") return `Total (${order.status.toLowerCase()}, nothing to collect)`;
-  if (order.payment_method !== "Pay on delivery") return `Total (paid by ${order.payment_method})`;
+  if (order.payment_method !== "Pay on delivery") return order.paid_at ? `Total (paid by ${order.payment_method})` : `Total (waiting for the buyer's ${order.payment_method} payment)`;
   if (order.status === "Delivered" || order.status === "Collected") return "Total (paid on delivery)";
   return order.fulfilment === "Delivery" ? "To collect on delivery" : "To collect when the buyer collects";
 }
@@ -85,14 +87,14 @@ export default function OrderDetail() {
     <div className="space-y-5">
       <PageHeader
         title={<span className="flex flex-wrap items-center gap-3"><span className="font-mono">{order.reference}</span><StatusTag status={order.status} raw /></span>}
-        subtitle={`${order.shop?.name ?? ""} · placed ${dateTime(order.created_at)}${order.confirm_by ? ` · confirm by ${dateTime(order.confirm_by)}` : ""}`}
+        subtitle={`${order.shop?.name ?? ""} · placed ${dateTime(order.placed_at ?? order.created_at)}${order.confirm_by ? ` · confirm by ${dateTime(order.confirm_by)}` : ""}`}
         actions={steps.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <>
             {steps.map((s, i) => (
               <Button key={s} icon={`pi ${STEP[s].icon}`} label={STEP[s].label} severity={STEP[s].danger ? "danger" : undefined} outlined={i > 0 || !!STEP[s].danger}
                 loading={move.isPending && move.variables?.status === s} onClick={() => act(s)} />
             ))}
-          </div>
+          </>
         )}
       />
 
@@ -142,6 +144,21 @@ export default function OrderDetail() {
             <Card title="Shop">
               <p className="font-semibold">{order.shop.name}</p>
               {order.shop.phone && <p className="mt-1"><a href={`tel:+${order.shop.phone}`} className="text-(--brand-ink) hover:underline"><span className="pi pi-phone mr-1 text-xs" aria-hidden />{ugandanLocal(order.shop.phone)}</a></p>}
+            </Card>
+          )}
+          {(order.payment_method !== "Pay on delivery" || order.refund_due > 0) && (
+            <Card title="Payment">
+              <dl className="space-y-1 text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-(--text-muted)">Paid by</dt><dd className="font-semibold">{order.payment_method}{order.payment ? ` (${order.payment.gateway})` : ""}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-(--text-muted)">When</dt><dd>{order.paid_at ? dateTime(order.paid_at) : "Not yet"}</dd></div>
+                {!isShop && order.payment?.provider_reference && <div className="flex justify-between gap-3"><dt className="text-(--text-muted)">Gateway reference</dt><dd className="font-mono text-xs">{order.payment.provider_reference}</dd></div>}
+                {order.refund_due > 0 && (
+                  <div className="flex justify-between gap-3"><dt className="text-(--text-muted)">Refund</dt><dd>{order.refunded_at ? `${ugx(order.refund_due)} sent ${dateTime(order.refunded_at)}${order.refund_reference ? `, ref ${order.refund_reference}` : ""}` : `${ugx(order.refund_due)} owed to the buyer`}</dd></div>
+                )}
+              </dl>
+              {order.refund_due > 0 && !order.refunded_at && !isShop && can("manage payments") && (
+                <p className="mt-3 text-sm"><a href="/dashboard/refunds" className="font-semibold text-(--brand-ink) hover:underline">Record the refund on Refunds</a></p>
+              )}
             </Card>
           )}
           <Card title="Buyer">
@@ -230,6 +247,11 @@ function ReasonDialog({ visible, to, order, busy, onHide, onSend }: { visible: b
         <p className="text-sm text-(--text-muted)">
           {to === "Cancelled" ? "The buyer is told by SMS, with your reason. Its items go back in stock." : "The buyer refused it or could not be found. Its items go back in stock."}
         </p>
+        {order.paid_at && (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            The buyer paid {ugx(order.total)} online. Kheengz refunds it in full and it comes off the shop&apos;s balance; the commission comes back, the gateway and payout fees do not.
+          </p>
+        )}
         <Field label={to === "Cancelled" ? "Why?" : "What happened?"} required={required}>
           <InputTextarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} className="w-full" autoResize placeholder={to === "Cancelled" ? "Out of red ones; we cannot reach Ntinda today" : "Buyer not answering"} />
         </Field>

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { AreaRegion, BuyerOrder, BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, PhoneCode, Quote, ShopChoice } from "@/services/types/orders";
+import type { Gateway } from "@/services/types/money";
 
 /**
  * Buying from the browser (docs/orders.md): the buyer token kept after the phone code (90 days, D40), and one
@@ -101,6 +102,9 @@ export interface PlaceInput {
   shops: Record<string, ShopChoice>;
   source?: string | null;
   referrer?: string | null;
+  /** Paying online: the wallet for Mobile Money, and the number to prompt (the buyer's own when left out). */
+  gateway?: Gateway | null;
+  pay_phone?: string | null;
 }
 
 export const buyerApi = {
@@ -115,7 +119,13 @@ export const buyerApi = {
     return data.buyer;
   },
   me: async () => (await call<{ data: BuyerProfile }>("GET", "buyer")).data,
-  place: async (input: PlaceInput) => call<{ message: string; data: BuyerOrder }>("POST", "orders", input),
+  /** The order stands even when the prompt was refused: `payment_error` says why, to try again on the order page. */
+  place: async (input: PlaceInput) => call<{ message: string; data: BuyerOrder; payment_error: string | null }>("POST", "orders", input),
+  pay: async (number: string, gateway: Gateway | null, payPhone: string | null) =>
+    (await call<{ data: BuyerOrder }>("POST", `orders/${encodeURIComponent(number)}/pay`, { gateway, pay_phone: payPhone })).data,
+  /** The sandbox phone (PAYMENT_DRIVER=sandbox): no money moves. */
+  sandbox: async (number: string, paymentId: string, outcome: "approve" | "decline") =>
+    (await call<{ data: BuyerOrder }>("POST", `orders/${encodeURIComponent(number)}/payments/${paymentId}/sandbox`, { outcome })).data,
   mine: async (page: number) => call<{ data: BuyerOrder[]; meta: { total: number; current_page: number; last_page: number } }>("GET", `orders?page=${page}`),
   show: async (number: string) => (await call<{ data: BuyerOrder }>("GET", `orders/${encodeURIComponent(number)}`)).data,
   track: async (phone: string, number: string) => (await call<{ data: BuyerOrder }>("POST", "orders/track", { phone, number })).data,

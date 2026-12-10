@@ -310,6 +310,23 @@ first, 12-hour clock, **on the viewer's own clock**. The web app never forces a 
 person's local time; what a picker sends is converted to UTC; "a day" for a figure is worked out on the API in
 `BUSINESS_TIMEZONE`. The audit trail uses it too. Never `toLocaleString()` with the browser's default format.
 
+## 23. Action buttons: on the right, full width on a phone
+
+Most people are right-handed: their thumb on a phone and their mouse on a laptop are already on the right. So
+(the owner's rule, repeated on 10 Dec 2026 after "Pay out now" sat on the left at 393 px):
+
+- **A page's buttons go in `PageHeader`'s `actions`**, as the buttons themselves in a fragment. On a laptop they sit
+  on the right; on a phone they fill the width, **two to a row**, and a lone or last odd one takes the whole row.
+  Never wrap them in a `div` of your own: the wrapper is one cell and its buttons fall back to the left.
+- **A card's buttons go in `Card`'s `actions`**, which keeps them on the right of its title.
+- **A button at the end of a form or panel** (Send the prompt, Save, Record it) sits on the right on a laptop
+  (`flex justify-end`) and fills the width on a phone (`w-full sm:w-auto`). A pair (Approve and Decline) is two
+  equal halves on a phone (`grid grid-cols-2 sm:flex sm:justify-end`).
+- Filters and searches above a table stay on the left; the table's own buttons (Export, columns) are on its right.
+
+Check it at 393 px, not only on a laptop. Chrome will not shrink a maximised window, so load the page in a 393 px
+wide `iframe` to see the phone layout.
+
 ## Checking it
 
 Take the pictures and look at them before saying a screen is done (coding-notes

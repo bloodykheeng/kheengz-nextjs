@@ -7,7 +7,7 @@
  * policies; this only decides which screens exist.
  *
  * Role keys are byte-identical to RolesAndPermissionsSeeder: Admin, Staff and Vendor (D26).
- * Each Phase 1 module adds its pages here (shops, products, orders, payouts).
+ * Each Phase 1 module adds its pages here.
  */
 
 const COMMON = ["/dashboard", "/dashboard/profile", "/dashboard/notifications"];
@@ -18,6 +18,9 @@ const MARKETPLACE = ["/dashboard/vendors", "/dashboard/shops", "/dashboard/produ
 // A shop's product list and new product live under /dashboard/shops/{id}/products.
 // Their shops' orders and the riders who take them (docs/orders.md); a shop's delivery under /dashboard/shops/{id}.
 const SELLING = ["/dashboard/vendor", "/dashboard/shops", "/dashboard/products", "/dashboard/orders", "/dashboard/riders"];
+
+// Kheengz's money (docs/payments.md): Admin and Staff (`view payments`). A shop's own money is under /dashboard/shops/{id}.
+const MONEY = ["/dashboard/money", "/dashboard/payments", "/dashboard/payouts", "/dashboard/refunds"];
 
 // The platform's people and its machinery: Admin only.
 const ADMINISTRATION = ["/dashboard/users"];
@@ -37,8 +40,8 @@ export function isDashboardRoute(pathname: string): boolean {
 }
 
 export const ROLE_ROUTES: Record<string, string[]> = {
-  Admin: [...COMMON, ...MARKETPLACE, ...CATALOGUE, ...DELIVERY, ...ADMINISTRATION, ...SETTINGS],
-  Staff: [...COMMON, ...MARKETPLACE],
+  Admin: [...COMMON, ...MARKETPLACE, ...MONEY, ...CATALOGUE, ...DELIVERY, ...ADMINISTRATION, ...SETTINGS],
+  Staff: [...COMMON, ...MARKETPLACE, ...MONEY],
   Vendor: [...COMMON, ...SELLING],
 };
 

@@ -66,7 +66,7 @@ function Decisions({ vendor }: { vendor: Vendor }) {
   const missing = vendor.missing_documents ?? [];
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
       {vendor.status === "Pending" && (
         <>
           <Button
@@ -97,7 +97,7 @@ function Decisions({ vendor }: { vendor: Vendor }) {
         onHide={() => setAsking(null)}
         onSubmit={(reason) => decide.mutateAsync({ decision: asking!.decision, reason })}
       />
-    </div>
+    </>
   );
 }
 

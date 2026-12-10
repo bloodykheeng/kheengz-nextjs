@@ -18,7 +18,8 @@ test("a wrong password is refused in words, on the form", async ({ page }) => {
   await page.locator('input[type="password"]').fill("not-the-password");
   await page.getByRole("button", { name: /sign in/i }).click();
 
-  await expect(page.getByRole("alert")).toBeVisible();
+  // Not Next's route announcer, which is an alert too once the app has navigated on the client.
+  await expect(page.getByRole("alert").and(page.locator(":not(#__next-route-announcer__)"))).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 });
 

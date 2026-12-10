@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Gateway } from "@/services/types/money";
 import Image from "next/image";
 import Link from "next/link";
 import { dateTime, ugx } from "@/lib/format";
@@ -10,6 +11,7 @@ import { productPath } from "@/lib/storefront/links";
 import { OPEN_STATUSES, type BuyerOrder, type OrderPart, type ShopOrderStatus } from "@/services/types/orders";
 
 const STATUS_STYLE: Record<ShopOrderStatus, string> = {
+  "Awaiting payment": "bg-amber-100 text-amber-900",
   Placed: "bg-amber-100 text-amber-900",
   Confirmed: "bg-sky-100 text-sky-900",
   Packed: "bg-sky-100 text-sky-900",
@@ -24,6 +26,8 @@ const STATUS_STYLE: Record<ShopOrderStatus, string> = {
 /** What a step means to the buyer, in one line. */
 function nowLine(part: OrderPart): string {
   switch (part.status) {
+    case "Awaiting payment":
+      return "Waiting for your payment. The shop gets the order once it is paid.";
     case "Placed":
       return `Waiting for ${part.shop.name} to confirm.`;
     case "Confirmed":
@@ -38,9 +42,9 @@ function nowLine(part: OrderPart): string {
     case "Collected":
       return "Collected. Thank you for buying.";
     case "Cancelled":
-      return "Cancelled. Nothing to pay.";
+      return part.paid_at ? "Cancelled. You paid for it, so it is refunded." : "Cancelled. Nothing to pay.";
     case "Returned":
-      return "Came back to the shop.";
+      return part.paid_at ? "Came back to the shop. You paid for it, so it is refunded." : "Came back to the shop.";
   }
 }
 
@@ -78,8 +82,9 @@ function Summary({ order }: { order: BuyerOrder }) {
 
 /** What the part's total means now: to pay, paid, or nothing to pay. */
 function paymentLine(part: OrderPart): string {
+  if (part.refund_due > 0) return part.refunded_at ? "Refunded" : "To refund to you";
   if (part.status === "Cancelled" || part.status === "Returned") return "Total (nothing to pay)";
-  if (part.payment_method !== "Pay on delivery") return `Paid by ${part.payment_method}`;
+  if (part.payment_method !== "Pay on delivery") return part.paid_at ? `Paid by ${part.payment_method}` : `To pay by ${part.payment_method}`;
   if (part.status === "Delivered" || part.status === "Collected") return "Paid";
   return part.fulfilment === "Delivery" ? "Pay on delivery" : "Pay when you collect";
 }
@@ -87,6 +92,10 @@ function paymentLine(part: OrderPart): string {
 export default function OrderView({ order, onChange }: { order: BuyerOrder; onChange?: (order: BuyerOrder) => void }) {
   return (
     <div className="space-y-5">
+      {order.to_pay_online > 0 && onChange && <PayPanel order={order} onChange={onChange} />}
+      {order.to_pay_online > 0 && !onChange && (
+        <p className="rounded-(--shop-radius) border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{ugx(order.to_pay_online)} is waiting to be paid. Open the order from the phone that placed it to pay.</p>
+      )}
       <div className="rounded-(--shop-radius) border border-black/10 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-black/60">Order <span className="font-mono font-bold text-black/85">{order.number}</span></p>
@@ -200,6 +209,96 @@ function Part({ order, part, onChange }: { order: BuyerOrder; part: OrderPart; o
           </div>
         )}
       </div>
+    </section>
+  );
+}
+
+/**
+ * Paying what is still awaiting payment (D41): the prompt on its way (with Approve and Decline in test mode), the card
+ * page, or why it did not go through and a way to try again, by another wallet or number. The order page looks again
+ * every few seconds while a prompt is out.
+ */
+function PayPanel({ order, onChange }: { order: BuyerOrder; onChange: (order: BuyerOrder) => void }) {
+  const payment = order.payment ?? null;
+  const method = order.parts.find((p) => p.status === "Awaiting payment")?.payment_method ?? "Mobile Money";
+  const gateways = order.pay_gateways;
+  const [gateway, setGateway] = useState<Gateway>(payment && gateways.includes(payment.gateway) ? payment.gateway : (gateways[0] ?? "MarzPay"));
+  const [phone, setPhone] = useState("");
+  const [retrying, setRetrying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const waiting = payment?.status === "Pending" && !retrying;
+
+  const run = async (action: () => Promise<BuyerOrder>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await action();
+      onChange(next);
+      setRetrying(false);
+      if (next.payment?.status === "Pending" && next.payment.redirect_url) window.location.assign(next.payment.redirect_url);
+    } catch (e) {
+      setError(e instanceof BuyerApiError ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="space-y-3 rounded-(--shop-radius) border-2 border-(--shop-primary) bg-white p-4 sm:p-5" aria-labelledby="pay-now" aria-live="polite">
+      <h2 id="pay-now" className="text-lg font-bold">Pay {ugx(order.to_pay_online)} by {method}</h2>
+      {waiting && payment ? (
+        payment.redirect_url ? (
+          <div className="space-y-2">
+            <p>Finish paying on MarzPay&apos;s card page.</p>
+            <a href={payment.redirect_url} className="inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Go to the card page</a>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <p className="flex items-center gap-2 font-medium"><span className="pi pi-spin pi-spinner text-(--shop-primary)" aria-hidden />Check {ugandanLocal(payment.phone) || "your phone"}: approve {ugx(payment.amount)} with your Mobile Money PIN.</p>
+            <p className="text-sm text-black/60">Through {payment.gateway}. This page updates by itself once it is approved.</p>
+          </div>
+        )
+      ) : (
+        <div className="space-y-3">
+          {payment?.status === "Failed" && !retrying && <p className="rounded-(--shop-radius-control) bg-red-50 p-3 text-sm text-red-800" role="alert">The payment did not go through. {payment.failure_reason ?? "It was declined."}</p>}
+          {method === "Mobile Money" && gateways.length === 0 && <p className="rounded-(--shop-radius-control) bg-amber-50 p-3 text-sm text-amber-900">Mobile Money payments are off just now. Try again in a little while, or call the shop.</p>}
+          {method === "Mobile Money" && gateways.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <fieldset className="space-y-2">
+                <legend className="mb-1 text-sm font-semibold">Pay through</legend>
+                {gateways.map((g) => (
+                  <label key={g} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-(--shop-radius-control) border px-3 ${gateway === g ? "border-(--shop-primary) bg-(--shop-primary-soft)" : "border-black/15"}`}>
+                    <input type="radio" name="retry-gateway" checked={gateway === g} onChange={() => setGateway(g)} className="h-4 w-4 accent-(--shop-primary)" />
+                    <span className="font-semibold">{g}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <label className="block text-sm font-semibold">Mobile Money number
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20} placeholder={payment?.phone ?? ugandanLocal(order.buyer_phone) ?? ""}
+                  className="mt-1 min-h-12 w-full rounded-(--shop-radius-control) border border-black/15 bg-white px-3 text-base font-normal" />
+              </label>
+            </div>
+          )}
+          <button type="button" disabled={busy || (method === "Mobile Money" && gateways.length === 0)} onClick={() => void run(() => buyerApi.pay(order.number, method === "Card" ? null : gateway, phone.trim() || payment?.phone || null))}
+            className="flex min-h-12 w-full items-center justify-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary) disabled:opacity-60 sm:ml-auto sm:w-auto">
+            {busy ? "Sending..." : method === "Card" ? `Pay ${ugx(order.to_pay_online)} by card` : `Send the prompt for ${ugx(order.to_pay_online)}`}
+          </button>
+        </div>
+      )}
+
+      {waiting && payment?.is_sandbox && (
+        <div className="rounded-(--shop-radius-control) bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">Test mode: no money moves. Answer for the phone:</p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <button type="button" disabled={busy} onClick={() => void run(() => buyerApi.sandbox(order.number, payment.id, "approve"))} className="min-h-11 rounded-(--shop-radius-control) bg-emerald-700 px-4 font-bold text-white disabled:opacity-60">Approve</button>
+            <button type="button" disabled={busy} onClick={() => void run(() => buyerApi.sandbox(order.number, payment.id, "decline"))} className="min-h-11 rounded-(--shop-radius-control) border border-black/20 bg-white px-4 font-bold disabled:opacity-60">Decline</button>
+          </div>
+        </div>
+      )}
+      {waiting && <button type="button" onClick={() => setRetrying(true)} className="min-h-11 text-sm font-semibold text-(--shop-primary) hover:underline">No prompt? Send it again or use another number</button>}
+      {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+      {order.pay_by && <p className="text-sm text-black/60">Pay by {dateTime(order.pay_by)}, or the order is cancelled.</p>}
     </section>
   );
 }

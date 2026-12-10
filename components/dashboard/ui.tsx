@@ -9,14 +9,25 @@ import { ugx, ugxShort } from "@/lib/format";
 
 /** Shared pieces for every dashboard screen. */
 
+/**
+ * A page's title, one line on it, and its action buttons. The actions sit on the right, where most people's (right)
+ * thumb and mouse already are; on a phone they fill the width, two to a row, and a lone or last odd one takes the
+ * whole row (docs/dashboard-patterns.md, "Action buttons"). Pass the buttons themselves, in a fragment, never in a
+ * wrapper of their own: a wrapper is one cell, and its buttons fall back to the left.
+ */
 export function PageHeader({ title, subtitle, actions }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
+      {/* The title keeps at least a third of the row; many buttons wrap onto more rows, still on the right. */}
+      <div className="min-w-0 sm:min-w-[33%] sm:flex-1">
         <h1 className="truncate text-2xl font-bold text-(--text-primary)">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-(--text-muted)">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="grid grid-cols-2 gap-2 *:w-full *:justify-center *:last:odd:col-span-2 sm:flex sm:max-w-[67%] sm:flex-wrap sm:items-center sm:justify-end sm:*:w-auto">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
@@ -111,6 +122,7 @@ const SEVERITY: Record<string, Severity> = {
   Added: "success",
   Declined: "danger",
   // shop orders (ShopOrderStatus)
+  "Awaiting payment": "warning",
   Placed: "warning",
   Confirmed: "info",
   Packed: "info",

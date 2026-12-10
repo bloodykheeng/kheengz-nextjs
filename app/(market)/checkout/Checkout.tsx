@@ -12,7 +12,8 @@ import { BuyerApiError, buyerApi, currentBuyerToken, setBuyerToken, useBuyerToke
 import { removeFromCart, useCart } from "@/lib/storefront/cart";
 import { visitSource } from "@/components/storefront/VisitSource";
 import { newUlid } from "@/lib/ulid";
-import type { AreaRegion, BuyerProfile, CartLineInput, Fulfilment, QuoteShop, ShopChoice } from "@/services/types/orders";
+import type { Gateway } from "@/services/types/money";
+import type { AreaRegion, BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, QuoteShop, ShopChoice } from "@/services/types/orders";
 
 const field = "min-h-12 w-full rounded-(--shop-radius-control) border border-black/15 bg-white px-3 text-base outline-none focus:border-(--shop-primary) focus:ring-2 focus:ring-(--shop-primary)/25";
 
@@ -89,6 +90,8 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   const [choices, setChoices] = useState<Record<string, ShopChoice>>({});
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<BuyerApiError | null>(null);
+  const [gateway, setGateway] = useState<Gateway | null>(null);
+  const [payPhone, setPayPhone] = useState("");
 
   // When a buyer becomes known (the phone confirmed, or another number), their last details fill what is still
   // empty. Never a remount: whatever the buyer typed before confirming stays. Adjusted during render, not in an
@@ -117,9 +120,15 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   const shops = quote.data?.shops ?? [];
   const delivering = shops.some((s) => s.fulfilment === "Delivery");
   const wantsDelivery = shops.some((s) => s.delivery.available || choices[s.shop.id]?.fulfilment === "Delivery") || !areaId;
-  const ready = !!profile && !!quote.data?.can_place && name.trim().length >= 2 && (!delivering || street.trim().length > 0) && !quote.isFetching;
+  // Paid online now: one payment, one way, for every part paid online (D41).
+  const payOnline = quote.data?.pay_online ?? null;
+  const onlineMethod = shops.find((s) => s.payment_method !== "Pay on delivery")?.payment_method ?? null;
+  const wallet = gateway && payOnline?.gateways.includes(gateway) ? gateway : payOnline?.gateways[0] ?? null;
+  const payReady = onlineMethod !== "Mobile Money" || !!wallet;
+  const ready = !!profile && !!quote.data?.can_place && payReady && name.trim().length >= 2 && (!delivering || street.trim().length > 0) && !quote.isFetching;
 
   const choose = (shopId: string, fulfilment: Fulfilment) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], fulfilment } }));
+  const choosePay = (shopId: string, method: PaymentMethod) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], payment_method: method } }));
   const pickAddress = (id: string) => {
     setAddressId(id);
     const saved = profile?.addresses.find((a) => a.id === id);
@@ -147,9 +156,14 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
         shops: Object.fromEntries(shops.map((s) => [s.shop.id, { fulfilment: s.fulfilment, payment_method: s.payment_method }])),
         source: params.get("source") ?? visitSource(),
         referrer: document.referrer || null,
+        gateway: onlineMethod === "Mobile Money" ? wallet : null,
+        pay_phone: onlineMethod === "Mobile Money" ? payPhone.trim() || null : null,
       });
       if (fromCart) removeFromCart(lines.map((l) => l.variant_id));
-      router.replace(`/orders/${placed.data.number}?placed=1`);
+      // Card: on to MarzPay's card page, which comes back to the order. Otherwise the order, where the prompt is waited for.
+      const card = placed.data.payment?.status === "Pending" ? placed.data.payment.redirect_url : null;
+      if (card) window.location.assign(card);
+      else router.replace(`/orders/${placed.data.number}?placed=1`);
     } catch (e) {
       setError(e instanceof BuyerApiError ? e : new BuyerApiError("Something went wrong. Try again.", 0));
       void quote.refetch();
@@ -192,12 +206,35 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
         ) : (
           <div className="space-y-4">
             {(quote.data?.missing.length ?? 0) > 0 && <p className="rounded-(--shop-radius-control) bg-red-50 p-3 text-sm text-red-800">Some items are no longer on sale. <Link href="/cart" className="font-semibold underline">Remove them in your cart</Link>.</p>}
-            {shops.map((s) => <ShopPart key={s.shop.id} part={s} choose={(f) => choose(s.shop.id, f)} />)}
+            {shops.map((s) => <ShopPart key={s.shop.id} part={s} picked={quote.isFetching ? choices[s.shop.id] : undefined} choose={(f) => choose(s.shop.id, f)} choosePay={(m) => choosePay(s.shop.id, m)} />)}
           </div>
         )}
       </Step>
 
-      <Step number={4} title="Your details" muted={!profile}>
+      {payOnline && payOnline.total > 0 && onlineMethod && (
+        <Step number={4} title={`Paying ${ugx(payOnline.total)} now`}>
+          {onlineMethod === "Mobile Money" ? (
+            <div className="space-y-3">
+              {payOnline.gateways.length > 1 && (
+                <fieldset className="grid gap-2 sm:grid-cols-2">
+                  <legend className="mb-1 text-sm font-semibold">Pay through</legend>
+                  {payOnline.gateways.map((g) => <Choice key={g} name="gateway" checked={wallet === g} onChange={() => setGateway(g)} title={g} detail="MTN or Airtel" />)}
+                </fieldset>
+              )}
+              <label className="block text-sm font-semibold">Mobile Money number to prompt
+                <input value={payPhone} onChange={(e) => setPayPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20}
+                  placeholder={profile?.phone ?? "07XX XXX XXX"} className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("phone")} />
+                <span className="mt-1 block font-normal text-black/60">Leave it empty to use {profile?.phone ?? "your number"}.</span>
+              </label>
+            </div>
+          ) : (
+            <p className="text-sm text-black/75">You go to MarzPay&apos;s secure card page to pay, then come back to your order.</p>
+          )}
+          {payOnline.sandbox && <p className="mt-3 rounded-(--shop-radius-control) bg-amber-50 p-3 text-sm text-amber-900">Test mode: no money moves. You approve or decline the payment on the next screen.</p>}
+        </Step>
+      )}
+
+      <Step number={payOnline && payOnline.total > 0 ? 5 : 4} title="Your details" muted={!profile}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold">Your name <span className="text-red-700">*</span>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("name")} />
@@ -215,14 +252,21 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
         <div className="flex justify-between text-sm"><span>Items</span><span>{ugx(quote.data?.items_total ?? 0)}</span></div>
         <div className="flex justify-between text-sm"><span>Delivery</span><span>{quote.data?.delivery_total ? ugx(quote.data.delivery_total) : "Free"}</span></div>
         <div className="mt-1 flex justify-between text-lg font-bold"><span>Total</span><span>{ugx(quote.data?.total ?? 0)}</span></div>
+        {payOnline && payOnline.total > 0 && payOnline.total < (quote.data?.total ?? 0) && (
+          <p className="flex justify-between text-sm text-black/65"><span>Now {ugx(payOnline.total)}</span><span>On delivery {ugx((quote.data?.total ?? 0) - payOnline.total)}</span></p>
+        )}
         {error && <p className="mt-2 rounded-(--shop-radius-control) bg-red-50 p-3 text-sm text-red-800" role="alert">{error.message}</p>}
         <button type="button" disabled={!ready || placing} onClick={() => void place()}
           className="mt-3 flex min-h-12 w-full items-center justify-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary) hover:bg-(--shop-primary-dark) disabled:bg-black/10 disabled:text-black/45">
-          {placing ? "Placing your order..." : `Place order${quote.data ? `, ${ugx(quote.data.total)}` : ""}`}
+          {placing ? "Placing your order..." : payOnline && payOnline.total > 0 ? `Place order and pay ${ugx(payOnline.total)}` : `Place order${quote.data ? `, ${ugx(quote.data.total)}` : ""}`}
         </button>
         {!profile && <p className="mt-2 text-center text-sm text-black/60">Confirm your phone first.</p>}
         {profile && !ready && !placing && quote.data && !quote.data.can_place && <p className="mt-2 text-center text-sm text-black/60">Fix the notes above to go on.</p>}
-        <p className="mt-2 text-center text-xs text-black/55">Pay each shop when you get your things. You can cancel until the shop confirms.</p>
+        <p className="mt-2 text-center text-xs text-black/55">
+          {payOnline && payOnline.total > 0
+            ? onlineMethod === "Card" ? "You pay on the card page next. An order not paid within an hour is cancelled." : "Your phone gets a prompt to approve next. An order not paid within an hour is cancelled."
+            : "Pay each shop when you get your things. You can cancel until the shop confirms."}
+        </p>
       </div>
     </>
   );
@@ -257,8 +301,27 @@ function Choice({ name, checked, onChange, title, detail, disabled = false, asid
   );
 }
 
-function ShopPart({ part, choose }: { part: QuoteShop; choose: (f: Fulfilment) => void }) {
-  const pod = part.payment_methods.find((m) => m.method === "Pay on delivery");
+/** How a way to pay reads to the buyer. */
+function payLabel(method: PaymentMethod, fulfilment: Fulfilment | null): { title: string; detail: string } {
+  switch (method) {
+    case "Pay on delivery":
+      return fulfilment === "Collect"
+        ? { title: "Pay when I collect", detail: "Cash or Mobile Money at the shop." }
+        : { title: "Pay on delivery", detail: "Cash or Mobile Money to the rider." };
+    case "Mobile Money":
+      return { title: "Pay now by Mobile Money", detail: "MTN or Airtel. A prompt comes to your phone." };
+    case "Card":
+      return { title: "Pay now by card", detail: "Visa or Mastercard, on MarzPay's secure page." };
+  }
+}
+
+function ShopPart({ part, picked, choose, choosePay }: { part: QuoteShop; picked?: ShopChoice; choose: (f: Fulfilment) => void; choosePay: (m: PaymentMethod) => void }) {
+  // While the new quote is on its way the buyer's tap shows at once, never springing back to the old answer; the
+  // quote then has the last word (a way the shop cannot take comes back unpicked).
+  const fulfilment = picked?.fulfilment ?? part.fulfilment;
+  const method = picked?.payment_method ?? part.payment_method;
+  // Pay on delivery is always shown, with why when it cannot be; the online ways only where the shop takes them.
+  const ways = part.payment_methods.filter((m) => m.available || m.method === "Pay on delivery" || m.method === method);
   return (
     <div className="rounded-(--shop-radius-control) border border-black/10" style={{ borderTop: `4px solid ${part.shop.primary}` }}>
       <p className="border-b border-black/10 px-3 py-2 font-bold">{part.shop.name}</p>
@@ -279,17 +342,23 @@ function ShopPart({ part, choose }: { part: QuoteShop; choose: (f: Fulfilment) =
       </ul>
       <fieldset className="space-y-2 border-t border-black/10 p-3">
         <legend className="sr-only">How {part.shop.name} gets it to you</legend>
-        <Choice name={`fulfilment-${part.shop.id}`} checked={part.fulfilment === "Delivery"} onChange={() => choose("Delivery")} disabled={!part.delivery.available}
+        <Choice name={`fulfilment-${part.shop.id}`} checked={fulfilment === "Delivery"} onChange={() => choose("Delivery")} disabled={!part.delivery.available}
           title="Deliver to me" detail={part.delivery.available ? `By boda. ${part.delivery.usual_time ?? ""}` : part.delivery.reason} aside={part.delivery.available ? ugx(part.delivery.fee) : null} />
-        <Choice name={`fulfilment-${part.shop.id}`} checked={part.fulfilment === "Collect"} onChange={() => choose("Collect")} disabled={!part.collect.available}
+        <Choice name={`fulfilment-${part.shop.id}`} checked={fulfilment === "Collect"} onChange={() => choose("Collect")} disabled={!part.collect.available}
           title="I will collect" detail={part.collect.available ? (part.location ? `${part.location.name}, ${part.location.address}, ${part.location.area}${part.location.opening_hours ? `. ${part.location.opening_hours}` : ""}` : null) : part.collect.reason} aside={part.collect.available ? "Free" : null} />
       </fieldset>
-      <div className="border-t border-black/10 p-3 text-sm">
-        <p className="font-semibold">Payment</p>
-        <p className={pod?.available ? "text-black/75" : "text-red-700"}>
-          {pod?.available ? (part.fulfilment === "Collect" ? "Pay at the shop when you collect: cash or Mobile Money." : "Pay the rider when it arrives: cash or Mobile Money.") : pod?.reason ?? "Choose how to get it first."}
-        </p>
-      </div>
+      {fulfilment ? (
+        <fieldset className="space-y-2 border-t border-black/10 p-3">
+          <legend className="mb-1 text-sm font-semibold">How to pay {part.shop.name}</legend>
+          {ways.map((m) => {
+            const label = payLabel(m.method, fulfilment);
+            return <Choice key={m.method} name={`pay-${part.shop.id}`} checked={method === m.method} onChange={() => choosePay(m.method)} disabled={!m.available}
+              title={label.title} detail={m.available ? label.detail : m.reason} />;
+          })}
+        </fieldset>
+      ) : (
+        <p className="border-t border-black/10 p-3 text-sm text-black/60">Choose how to get it first.</p>
+      )}
       {part.problems.filter((p) => !part.items.some((i) => i.problem && p.endsWith(i.problem))).map((p) => (
         <p key={p} className="border-t border-black/10 bg-amber-50 px-3 py-2 text-sm text-amber-900">{p}</p>
       ))}
