@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog } from "@/components/common/Dialog";
 import { InputText } from "primereact/inputtext";
 import { Password } from "primereact/password";
-import { InputSwitch } from "primereact/inputswitch";
+import { SelectButton } from "primereact/selectbutton";
 import { Button } from "primereact/button";
 
 import PhoneField from "@/components/dashboard/forms/PhoneField";
@@ -22,6 +22,14 @@ import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { updateAuthProfile } from "@/services/auth/auth-service";
 import type { UserFields } from "@/services/types/auth";
 import { confirmSubmit } from "@/components/dashboard/ConfirmAction";
+import { SwitchRow } from "@/components/dashboard/ui";
+
+/** Where a new photo comes from: one way at a time, so a file and a link are never both sent. */
+type PhotoSource = "upload" | "link";
+const PHOTO_SOURCES = [
+  { label: "Upload", value: "upload" },
+  { label: "Link", value: "link" },
+];
 
 
 const schema = z
@@ -156,9 +164,18 @@ const EditProfileDialog: React.FC<EditProfileDialogProps> = ({
   });
 
   const photo = useWatch({ control, name: "photo" }) as UploadedPhoto | null | undefined;
+  const [photoSource, setPhotoSource] = useState<PhotoSource>("upload");
+  /** Switching clears what the other way held. */
+  const choosePhotoSource = (next: PhotoSource) => {
+    if (next === photoSource) return;
+    setPhotoSource(next);
+    if (next === "link") setValue("photo", undefined);
+    else setValue("photo_link", "", { shouldValidate: false });
+  };
 
   const closeAndReset = () => {
     reset();
+    setPhotoSource("upload");
     onHide();
   };
 
@@ -288,47 +305,52 @@ const EditProfileDialog: React.FC<EditProfileDialogProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-3 pt-6">
+          <div className="sm:col-span-2">
             <Controller
               name="allow_notifications"
               control={control}
               render={({ field }) => (
-                <InputSwitch
-                  checked={!!field.value}
-                  onChange={(e) => field.onChange(e.value)}
-                />
+                <SwitchRow label="Notifications" hint="Email, SMS and push about your account, orders and money." checked={!!field.value} onChange={field.onChange} />
               )}
             />
-            <span className="text-sm text-(--text-secondary)">
-              Receive notifications (email, SMS and push)
-            </span>
           </div>
 
-          <div className="sm:col-span-2">
-            <PhotoUploaderPicker
-              onChange={(value) => setValue("photo", value)}
-              photo={photo}
-              existingPhoto={attributes.photo_url ?? null}
-              label="Profile photo"
-            />
-            <Controller
-              name="photo_link"
-              control={control}
-              render={({ field }) => (
-                <InputText
-                  {...field}
-                  value={field.value ?? ""}
-                  placeholder="Or paste an image link (https://…)"
-                  inputMode="url"
-                  aria-label="Profile photo link"
-                  className={`mt-2 w-full text-sm ${errors.photo_link ? "p-invalid" : ""}`}
-                />
-              )}
-            />
-            {errors.photo_link ? (
-              <small className="text-xs text-red-500">{errors.photo_link.message}</small>
+          <div className="space-y-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-(--text-primary)">Profile photo</span>
+              <SelectButton value={photoSource} options={PHOTO_SOURCES} allowEmpty={false} aria-label="New photo from"
+                onChange={(e) => choosePhotoSource(e.value as PhotoSource)} />
+            </div>
+            {photoSource === "upload" ? (
+              <PhotoUploaderPicker
+                onChange={(value) => setValue("photo", value)}
+                photo={photo}
+                existingPhoto={attributes.photo_url ?? null}
+                label="Profile photo"
+                hideLabel
+              />
             ) : (
-              <small className="text-xs text-(--text-muted)">A link is downloaded once and kept as our copy.</small>
+              <>
+                <Controller
+                  name="photo_link"
+                  control={control}
+                  render={({ field }) => (
+                    <InputText
+                      {...field}
+                      value={field.value ?? ""}
+                      placeholder="https://…"
+                      inputMode="url"
+                      aria-label="Profile photo link"
+                      className={`w-full text-sm ${errors.photo_link ? "p-invalid" : ""}`}
+                    />
+                  )}
+                />
+                {errors.photo_link ? (
+                  <small className="text-xs text-red-500">{errors.photo_link.message}</small>
+                ) : (
+                  <small className="text-xs text-(--text-muted)">Paste the link to the image. It is downloaded once and kept as our copy.</small>
+                )}
+              </>
             )}
           </div>
         </div>

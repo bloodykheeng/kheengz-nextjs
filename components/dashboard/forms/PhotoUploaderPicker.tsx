@@ -35,6 +35,8 @@ interface PhotoUploaderPickerProps {
   /** The stored photo URL when editing. */
   existingPhoto?: string | null;
   label?: string;
+  /** The form names the field itself; the label still names the buttons ("Upload profile photo"). */
+  hideLabel?: boolean;
 }
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -44,6 +46,7 @@ const PhotoUploaderPicker: React.FC<PhotoUploaderPickerProps> = ({
   photo = null,
   existingPhoto = null,
   label = "Photo",
+  hideLabel = false,
 }) => {
   const initialPhoto: UploadedPhoto | null = useMemo(() => {
     if (photo) return photo;
@@ -119,9 +122,11 @@ const PhotoUploaderPicker: React.FC<PhotoUploaderPickerProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <label className="block text-sm font-medium text-(--text-primary)">
-        {label}
-      </label>
+      {!hideLabel && (
+        <label className="block text-sm font-medium text-(--text-primary)">
+          {label}
+        </label>
+      )}
 
       {currentPhoto && (
         <div className="rounded-lg border border-(--border-color) p-3">

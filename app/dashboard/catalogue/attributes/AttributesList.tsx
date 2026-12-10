@@ -15,6 +15,7 @@ import PrimeReactDataTable, { createAction, deleteSelectedAction, editAction, vi
 import { RecordDetailsDialog } from "@/components/dashboard/audit";
 import FiltersButton, { filterValuesFrom, type FilterGroup } from "@/components/dashboard/filters/FiltersButton";
 import { optionsOf } from "@/components/dashboard/filters/pickers";
+import ExpandableList from "@/components/dashboard/tables/ExpandableList";
 import { Field, PageHeader } from "@/components/dashboard/ui";
 import { confirmAction, confirmSubmit, guardedClose } from "@/components/dashboard/ConfirmAction";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
@@ -65,7 +66,9 @@ export default function AttributesList() {
     { field: "name", header: "Attribute", sortable: true, body: (a: ProductAttribute) => <span className="font-medium">{a.name}</span> },
     { field: "input_type", header: "Filled in as", body: (a: ProductAttribute) => <span className="text-sm">{a.input_type}{a.unit ? ` (${a.unit})` : ""}</span> },
     { field: "options", header: "Choices", body: (a: ProductAttribute) => (
-      <span className="text-sm text-(--text-secondary)">{a.input_type === "List" ? (a.options ?? []).map((o) => o.value).join(", ") : "Typed in"}</span>
+      a.input_type === "List"
+        ? <ExpandableList items={(a.options ?? []).map((o) => o.value)} label={`choices of ${a.name}`} />
+        : <span className="text-sm text-(--text-secondary)">Typed in</span>
     ) },
     { field: "categories_count", header: "Categories", body: (a: ProductAttribute) => <span className="text-sm">{a.categories_count ?? 0}</span> },
   ];
