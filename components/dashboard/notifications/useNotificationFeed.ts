@@ -24,12 +24,15 @@ export function useNotificationFeed({
   scope,
   perPage,
   unreadOnly = false,
+  search = "",
   enabled = true,
   refetchInterval,
 }: {
   scope: string;
   perPage: number;
   unreadOnly?: boolean;
+  /** Words in the title or text (the page's search). */
+  search?: string;
   enabled?: boolean;
   /** The bell keeps its count current between live signals. */
   refetchInterval?: number;
@@ -37,8 +40,8 @@ export function useNotificationFeed({
   const queryClient = useQueryClient();
 
   const feed = useInfiniteQuery({
-    queryKey: [...NOTIFICATIONS_ROOT, scope, unreadOnly],
-    queryFn: ({ pageParam }) => getNotifications(pageParam, perPage, unreadOnly),
+    queryKey: [...NOTIFICATIONS_ROOT, scope, unreadOnly, search],
+    queryFn: ({ pageParam }) => getNotifications(pageParam, perPage, unreadOnly, search),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
     enabled,

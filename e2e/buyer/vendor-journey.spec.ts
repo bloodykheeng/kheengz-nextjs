@@ -361,7 +361,7 @@ test("a buyer pays by Mobile Money, the shop cancels, pays what it then owes, an
 
   // The shop does not see it before the money lands.
   await signIn(page, SELLER.email, "Basins2026");
-  await page.goto("/dashboard/orders?view=all");
+  await page.goto("/dashboard/orders");
   await expect(page.getByRole("row").filter({ hasText: part })).toHaveCount(0);
 
   // Declined on the phone, then paid through the other wallet.
@@ -411,7 +411,7 @@ test("a buyer pays by Mobile Money, the shop cancels, pays what it then owes, an
   await refund.getByRole("button", { name: "Record it" }).click();
   await confirmSave(admin);
   await expect(admin.getByText("Refund recorded.")).toBeVisible();
-  await admin.goto("/dashboard/refunds?view=done");
+  await admin.goto("/dashboard/refunds?view=sent");
   await expect(admin.getByRole("row").filter({ hasText: part })).toContainText(`OLY-E2E-${stamp}`);
   await office.close();
 

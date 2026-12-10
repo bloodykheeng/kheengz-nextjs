@@ -360,6 +360,26 @@ Proved by [e2e/admin/sidebar.spec.ts](../e2e/admin/sidebar.spec.ts) at 1366 x 76
 
 Proved for categories by [e2e/admin/categories.spec.ts](../e2e/admin/categories.spec.ts).
 
+## 26. A list opens on everything; a filter is one the reader chose
+
+- **No filter by default.** A list's bare address (`/dashboard/orders`) shows every row it may show. A view or
+  filter applies only once the reader picks it, and then it is in the address (`?view=waiting`), so the page they
+  see and the link they share always agree. The view buttons put **All first**, as the empty value. Orders,
+  Refunds, the Money overview and Notifications were fixed to this on 10 Dec 2026 (they opened on Waiting, To send,
+  Owing and in-memory Unread with nothing in the address).
+- What needs attention is reached by a **link that carries its filter**: a bell notice or an attention line goes to
+  `/dashboard/refunds?view=owed`, a count on a button (`Waiting (3)`) says it is there, never a list that hides
+  the rest.
+- Tabs between **different lists** (Queues: jobs, failed jobs; a shop's Money: ledger, payouts) are not filters;
+  the first tab may be the bare address.
+- **Every list has a search**, on the server, in the address (`?search=`), Notifications included.
+- **A long list in one cell** folds: `ExpandableList` shows the first four as chips and `+9 more`, which opens the
+  rest in place (`aria-expanded`) and folds back with Show less (Attributes' choices).
+- **One way at a time.** Where a value can come from two places (a photo uploaded or linked), the form asks which
+  (`Upload | Link`), shows only that field, and clears the other when the choice changes, so both are never sent.
+- A switch sits in `SwitchRow` (label left, switch right, `shrink-0`), never loose in a flex row where it can be
+  squeezed out of shape.
+
 ## Checking it
 
 Take the pictures and look at them before saying a screen is done (coding-notes

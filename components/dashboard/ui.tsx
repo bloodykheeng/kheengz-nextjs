@@ -109,6 +109,7 @@ type Severity = "success" | "info" | "warning" | "danger" | "secondary" | "contr
 const SEVERITY: Record<string, Severity> = {
   // payments, jobs, messages
   Pending: "warning",
+  "To send": "warning",
   Successful: "success",
   Failed: "danger",
   Cancelled: "secondary",

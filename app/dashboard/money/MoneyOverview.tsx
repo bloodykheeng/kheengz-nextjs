@@ -19,9 +19,10 @@ import type { ExportColumn } from "@/lib/exportRows";
 import { getMoneyOverview, getShopBalances } from "@/services/money/money-service";
 import type { ShopBalance } from "@/services/types/money";
 
+/** Every shop unless the reader narrows it; the view chosen is in the address (dashboard-patterns §26). */
 const VIEWS = [
-  { label: "Owing", value: "" },
-  { label: "Every shop", value: "all" },
+  { label: "Every shop", value: "" },
+  { label: "Owing", value: "owing" },
 ];
 
 /**
@@ -35,7 +36,7 @@ export default function MoneyOverview() {
   const view = getParam("view");
   const [searchInput, setSearchInput] = useState(search);
   useResetWhen(search, () => setSearchInput(search));
-  const filters = { search: search || undefined, owing: view === "" ? 1 : undefined };
+  const filters = { search: search || undefined, owing: view === "owing" ? 1 : undefined };
   const shops = useQuery({
     queryKey: ["money-shops", page, pageSize, search, view],
     queryFn: () => getShopBalances({ ...filters, page, per_page: pageSize }),
@@ -82,7 +83,7 @@ export default function MoneyOverview() {
       </div>
       {o && (o.refunds_due.count > 0 || o.payouts_failed > 0 || o.payments_pending > 0) && (
         <div className="flex flex-wrap gap-2" role="status">
-          {o.refunds_due.count > 0 && <Attention href="/dashboard/refunds" tone="danger">{o.refunds_due.count} refund{o.refunds_due.count === 1 ? "" : "s"} owed to buyers: {ugx(o.refunds_due.amount)}</Attention>}
+          {o.refunds_due.count > 0 && <Attention href="/dashboard/refunds?view=owed" tone="danger">{o.refunds_due.count} refund{o.refunds_due.count === 1 ? "" : "s"} owed to buyers: {ugx(o.refunds_due.amount)}</Attention>}
           {o.payouts_failed > 0 && <Attention href="/dashboard/payouts?status=Failed" tone="danger">{o.payouts_failed} payout{o.payouts_failed === 1 ? "" : "s"} failed</Attention>}
           {o.payments_pending > 0 && <Attention href="/dashboard/payments?status=Pending" tone="info">{o.payments_pending} payment{o.payments_pending === 1 ? "" : "s"} waiting on a phone</Attention>}
         </div>
@@ -91,7 +92,7 @@ export default function MoneyOverview() {
         data={shops.data?.data ?? []}
         columns={columns}
         loading={shops.isPending || shops.isPlaceholderData}
-        emptyMessage={search ? "No shops match." : view === "" ? "No shop owes anything." : "No money has moved yet."}
+        emptyMessage={search ? "No shops match." : view === "owing" ? "No shop owes anything." : "No money has moved yet."}
         fileName={`${APP_NAME} shop balances`}
         exportAll={{ fetchPage: (p: number, pp: number) => getShopBalances({ ...filters, page: p, per_page: pp }), columns: exportColumns }}
         headerContent={

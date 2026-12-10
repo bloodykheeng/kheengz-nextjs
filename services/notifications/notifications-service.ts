@@ -18,9 +18,9 @@ export interface NotificationPage {
   unread_count: number;
 }
 
-export async function getNotifications(page = 1, perPage = 10, unreadOnly = false) {
+export async function getNotifications(page = 1, perPage = 10, unreadOnly = false, search = "") {
   const { data } = await axiosAPI.get<NotificationPage>("/v1/notifications", {
-    params: { page, per_page: perPage, ...(unreadOnly ? { "filter[unread]": 1 } : {}) },
+    params: { page, per_page: perPage, ...(unreadOnly ? { "filter[unread]": 1 } : {}), ...(search ? { "filter[search]": search } : {}) },
   });
   return data;
 }

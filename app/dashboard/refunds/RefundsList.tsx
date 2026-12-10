@@ -19,9 +19,11 @@ import type { ExportColumn } from "@/lib/exportRows";
 import { getRefunds, recordRefund } from "@/services/money/money-service";
 import type { ShopOrder } from "@/services/types/orders";
 
+/** Every refund unless the reader narrows it; the view chosen is in the address (dashboard-patterns §26). */
 const VIEWS = [
-  { label: "To send", value: "" },
-  { label: "Sent", value: "done" },
+  { label: "All", value: "" },
+  { label: "To send", value: "owed" },
+  { label: "Sent", value: "sent" },
 ];
 
 /**
@@ -37,7 +39,7 @@ export default function RefundsList() {
   const view = getParam("view");
   const [refunding, setRefunding] = useState<ShopOrder | null>(null);
 
-  const filters = { "filter[pending]": view === "" ? 1 : 0 };
+  const filters = { "filter[pending]": view === "owed" ? 1 : view === "sent" ? 0 : undefined };
   const query = useQuery({
     queryKey: ["refunds", page, pageSize, view],
     queryFn: () => getRefunds({ ...filters, page, per_page: pageSize }),
@@ -47,11 +49,13 @@ export default function RefundsList() {
   const columns = [
     { field: "reference", header: "Order", body: (o: ShopOrder) => <span><span className="font-mono font-semibold">{o.reference}</span><span className="block text-xs text-(--text-muted)">{o.shop?.name}</span></span> },
     { field: "buyer.name", header: "Buyer", body: (o: ShopOrder) => <span>{o.buyer.name}<span className="block text-xs text-(--text-muted)">{ugandanLocal(o.payment?.phone ?? o.buyer.phone) || o.buyer.phone}</span></span> },
-    { field: "refund_due", header: view === "" ? "Owed back" : "Sent back", body: (o: ShopOrder) => <span className="font-semibold">{ugx(o.refund_due)}<span className="block text-xs font-normal text-(--text-muted)">{o.payment_method}{o.payment ? ` via ${o.payment.gateway}` : ""}</span></span> },
+    { field: "refund_due", header: "Amount", body: (o: ShopOrder) => <span className="font-semibold">{ugx(o.refund_due)}<span className="block text-xs font-normal text-(--text-muted)">{o.payment_method}{o.payment ? ` via ${o.payment.gateway}` : ""}</span></span> },
     { field: "status", header: "Why", body: (o: ShopOrder) => <StatusTag status={o.status} raw /> },
     {
-      field: "refunded_at", header: view === "" ? "Paid" : "Refunded", type: "date" as const,
-      body: (o: ShopOrder) => (view === "" ? dateTime(o.paid_at) : <span>{dateTime(o.refunded_at)}<span className="block text-xs text-(--text-muted)">ref {o.refund_reference}{o.refunded_by ? `, by ${o.refunded_by}` : ""}</span></span>),
+      field: "refunded_at", header: "Refund", type: "date" as const,
+      body: (o: ShopOrder) => (o.refunded_at
+        ? <span><StatusTag status="Sent" raw /><span className="block text-xs text-(--text-muted)">{dateTime(o.refunded_at)}, ref {o.refund_reference}{o.refunded_by ? `, by ${o.refunded_by}` : ""}</span></span>
+        : <span><StatusTag status="To send" raw /><span className="block text-xs text-(--text-muted)">paid {dateTime(o.paid_at)}</span></span>),
     },
   ];
   const exportColumns: ExportColumn<ShopOrder>[] = [
@@ -74,7 +78,7 @@ export default function RefundsList() {
         data={query.data?.data ?? []}
         columns={columns}
         loading={query.isPending || query.isPlaceholderData}
-        emptyMessage={view === "" ? "No refunds waiting." : "No refunds sent yet."}
+        emptyMessage={view === "owed" ? "No refunds waiting." : view === "sent" ? "No refunds sent yet." : "No refunds yet. A part paid online that is cancelled or comes back shows here."}
         fileName={`${APP_NAME} refunds`}
         exportAll={{ fetchPage: (p: number, pp: number) => getRefunds({ ...filters, page: p, per_page: pp }), columns: exportColumns }}
         headerContent={<SelectButton value={view} options={VIEWS} onChange={(e) => pushParams({ view: (e.value as string | null) ?? view, page: DEFAULT_PAGE })} allowEmpty={false} />}

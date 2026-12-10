@@ -18,23 +18,24 @@ import type { ExportColumn } from "@/lib/exportRows";
 import { getShopOrders } from "@/services/orders/orders-service";
 import type { ShopOrder } from "@/services/types/orders";
 
-/** Waiting first: a buyer is waiting on those. */
+/** Every order unless the reader narrows it; the view chosen is in the address (dashboard-patterns §26). */
 const VIEWS = [
-  { label: "Waiting", value: "" },
+  { label: "All", value: "" },
+  { label: "Waiting", value: "waiting" },
   { label: "Open", value: "open" },
-  { label: "All", value: "all" },
 ];
 
 /**
- * Shop orders (docs/orders.md): a shop's people see their shops' orders, Kheengz every one. Waiting (Placed) opens
- * first, oldest first, since each must be confirmed within 24 hours or it is cancelled.
+ * Shop orders (docs/orders.md): a shop's people see their shops' orders, Kheengz every one. It opens on all of them,
+ * newest first; Waiting (Placed, oldest first, since each must be confirmed within 24 hours or it is cancelled) and
+ * Open are views the reader picks, kept in the address. The Waiting button counts what is waiting.
  */
 export default function OrdersList() {
   const router = useAppRouter();
   const { can } = usePermissions();
   const { page, pageSize, search, sort, sortField, sortOrder, first, getParam, pushParams, setFilters } = useListParams();
   const view = getParam("view");
-  const waiting = view === "";
+  const waiting = view === "waiting";
   const [searchInput, setSearchInput] = useState(search);
   useResetWhen(search, () => setSearchInput(search));
 
@@ -96,7 +97,7 @@ export default function OrdersList() {
         exportAll={{ fetchPage: (p: number, pp: number) => getShopOrders({ ...filters, page: p, per_page: pp }), columns: exportColumns }}
         headerContent={
           <div className="flex flex-wrap items-center gap-2">
-            <SelectButton value={view} options={VIEWS.map((v) => ({ ...v, label: v.value === "" && query.data?.waiting ? `Waiting (${query.data.waiting})` : v.label }))}
+            <SelectButton value={view} options={VIEWS.map((v) => ({ ...v, label: v.value === "waiting" && query.data?.waiting ? `Waiting (${query.data.waiting})` : v.label }))}
               onChange={(e) => pushParams({ view: (e.value as string | null) ?? view, page: DEFAULT_PAGE, sort: "" })} allowEmpty={false} />
             <form onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchInput.trim() }); }} className="flex">
               <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Number, buyer or phone" className="w-56 rounded-r-none! text-sm" />

@@ -3,22 +3,35 @@
 import React, { useState } from "react";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { Button } from "primereact/button";
+import { InputText } from "primereact/inputtext";
+import { SelectButton } from "primereact/selectbutton";
 import { MdArrowOutward } from "react-icons/md";
 import type { AppNotification } from "@/services/notifications/notifications-service";
 import { KIND_STYLE } from "@/components/dashboard/layout/AppHeader/NotificationBell";
 import { useNotificationFeed } from "@/components/dashboard/notifications/useNotificationFeed";
 import { EmptyState, PageHeader } from "@/components/dashboard/ui";
 import { dateTime, timeAgo } from "@/lib/format";
+import { useListParams } from "@/hooks/useListParams";
+import { useResetWhen } from "@/hooks/useResetOnOpen";
+
+/** Every notice unless the reader narrows it; the view and the search are in the address (dashboard-patterns §26). */
+const VIEWS = [
+  { label: "All", value: "" },
+  { label: "Unread", value: "unread" },
+];
 
 /**
  * Every notice for the signed-in person, newest first: the bell's feed (useNotificationFeed) in
- * full, 5 at a time with Load more. Tapping a notice reads it; Open goes to its record; Remove takes
+ * full, 5 at a time with Load more, searched by title and text, all or unread only (both in the address). Tapping a notice reads it; Open goes to its record; Remove takes
  * it off at once (it cannot be pressed twice) and is put back only if the API says no.
  */
 export default function NotificationsList() {
   const router = useAppRouter();
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const { feed, items, unread, total, markRead, markAll, remove } = useNotificationFeed({ scope: "page", perPage: 5, unreadOnly });
+  const { search, getParam, setFilters } = useListParams();
+  const unreadOnly = getParam("view") === "unread";
+  const [searchInput, setSearchInput] = useState(search);
+  useResetWhen(search, () => setSearchInput(search));
+  const { feed, items, unread, total, markRead, markAll, remove } = useNotificationFeed({ scope: "page", perPage: 5, unreadOnly, search });
 
   const open = (n: AppNotification) => {
     if (!n.read_at) markRead.mutate(n.id);
@@ -30,13 +43,17 @@ export default function NotificationsList() {
       <PageHeader
         title="Notifications"
         subtitle={feed.data ? `${unread} unread` : undefined}
-        actions={
-          <>
-            <Button size="small" outlined label={unreadOnly ? "Show all" : "Unread only"} onClick={() => setUnreadOnly((v) => !v)} />
-            <Button size="small" label="Mark all read" icon="pi pi-check" disabled={!unread || markAll.isPending} loading={markAll.isPending} onClick={() => markAll.mutate()} />
-          </>
-        }
+        actions={<Button size="small" label="Mark all read" icon="pi pi-check" disabled={!unread || markAll.isPending} loading={markAll.isPending} onClick={() => markAll.mutate()} />}
       />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <SelectButton value={unreadOnly ? "unread" : ""} options={VIEWS} allowEmpty={false} aria-label="Show"
+          onChange={(e) => setFilters({ view: (e.value as string | null) ?? "" })} />
+        <form role="search" className="flex" onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchInput.trim() }); }}>
+          <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search notifications" aria-label="Search notifications" className="w-64 rounded-r-none! text-sm" />
+          <Button type="submit" icon="pi pi-search" severity="secondary" outlined className="rounded-l-none!" aria-label="Search" />
+        </form>
+      </div>
 
       {feed.isPending ? (
         <div className="space-y-2">
@@ -45,7 +62,7 @@ export default function NotificationsList() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <EmptyState icon="pi-bell" title={unreadOnly ? "All caught up" : "No notifications yet"} body="New orders, payouts, low stock and account updates appear here as they happen." />
+        <EmptyState icon="pi-bell" title={search ? "No notification matches" : unreadOnly ? "All caught up" : "No notifications yet"} body={search ? "Try another word, or show all." : "New orders, payouts, low stock and account updates appear here as they happen."} />
       ) : (
         <>
           <ul className="divide-y divide-(--border-color) overflow-hidden rounded-2xl border border-(--border-color) bg-(--bg-card)">
