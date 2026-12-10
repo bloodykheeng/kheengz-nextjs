@@ -602,3 +602,15 @@ button.p-inputtext.p-invalid {
 .dark .p-multiselect .p-multiselect-token {
   color: var(--text-primary);
 }
+
+/* Tag severities the Lara theme leaves out. Without these a `secondary` tag (Draft, Inactive,
+   Closed, Hidden, Cancelled) falls back to the brand green and reads as good news. Grey in both
+   themes from our tokens; `contrast` is the inverse of the page. */
+.p-tag.p-tag-secondary {
+  background-color: var(--border-color);
+  color: var(--text-secondary);
+}
+.p-tag.p-tag-contrast {
+  background-color: var(--text-primary);
+  color: var(--bg-card);
+}
