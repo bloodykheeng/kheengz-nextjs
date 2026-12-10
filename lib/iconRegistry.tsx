@@ -19,6 +19,8 @@ import {
   MdOutlineAdminPanelSettings,
   MdOutlineNotificationsActive,
   MdOutlineHelpOutline,
+  MdOutlineBadge,
+  MdOutlineTune,
 } from "react-icons/md";
 
 /**
@@ -45,6 +47,9 @@ const iconRegistry: Record<string, IconType> = {
   shield: MdOutlineAdminPanelSettings,
   bell: MdOutlineNotificationsActive,
   help: MdOutlineHelpOutline,
+  // Docked to icons, no two entries one reader sees may look alike: vendors are not users, setup is not riders.
+  vendors: MdOutlineBadge,
+  tune: MdOutlineTune,
 };
 
 export function getIcon(name: string): IconType | undefined {

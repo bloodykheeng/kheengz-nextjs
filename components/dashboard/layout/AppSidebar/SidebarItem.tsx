@@ -27,7 +27,7 @@ interface SidebarItemProps {
 }
 
 export default function SidebarItem({ item, depth, pathname }: SidebarItemProps) {
-  const { isExpanded, closeMobile } = useSidebar();
+  const { isExpanded, closeMobile, setSidebarState } = useSidebar();
   const isCollapsed = !isExpanded;
   const isRoot = depth === 0;
 
@@ -43,9 +43,14 @@ export default function SidebarItem({ item, depth, pathname }: SidebarItemProps)
   const itemCls = [
     "group relative flex w-full items-center rounded-lg py-2 text-left text-sm font-medium transition-colors duration-150",
     isCollapsed && isRoot ? "justify-center px-2" : "gap-3 px-3",
-    active
+    // One row is lit (coding-notes nextjs/dashboard-sidebar-groups.md, rule 5): the page you are on is filled;
+    // the folder holding it only takes the colour, or two rows would light up for one page. On the icon rail the
+    // folder is the only row that shows, so there it is filled.
+    active && (!hasChildren || isCollapsed)
       ? "bg-(--sidebar-active-bg) text-(--sidebar-active-text)"
-      : "text-(--text-secondary) hover:bg-(--sidebar-hover-bg) hover:text-(--text-primary)",
+      : active
+        ? "text-(--sidebar-active-text) hover:bg-(--sidebar-hover-bg)"
+        : "text-(--text-secondary) hover:bg-(--sidebar-hover-bg) hover:text-(--text-primary)",
   ].join(" ");
 
   const badge = !isCollapsed && item.badge != null && (
@@ -84,7 +89,8 @@ export default function SidebarItem({ item, depth, pathname }: SidebarItemProps)
     </span>
   );
 
-  const activeBar = active && isRoot && (
+  // On the icon rail the folder is all that shows, so there it carries the bar for the page inside it.
+  const activeBar = active && isRoot && (!hasChildren || isCollapsed) && (
     <span className="absolute left-0 top-1/2 h-5 w-0.75 -translate-y-1/2 rounded-r-full bg-(--sidebar-active-text)" />
   );
 
@@ -108,7 +114,20 @@ export default function SidebarItem({ item, depth, pathname }: SidebarItemProps)
   if (hasChildren) {
     return (
       <div>
-        <button className={itemCls} onClick={() => setExpanded((v) => !v)}>
+        {/* Docked to icons, a folded parent has nowhere to show its pages: the tap opens the sidebar with them out. */}
+        <button
+          type="button"
+          className={itemCls}
+          aria-expanded={!isCollapsed && expanded}
+          onClick={() => {
+            if (isCollapsed) {
+              setSidebarState("expanded");
+              setExpanded(true);
+            } else {
+              setExpanded((v) => !v);
+            }
+          }}
+        >
           {inner}
         </button>
         {!isCollapsed && expanded && (
@@ -123,7 +142,7 @@ export default function SidebarItem({ item, depth, pathname }: SidebarItemProps)
   }
 
   return (
-    <Link href={item.href!} className={itemCls} onClick={closeMobile}>
+    <Link href={item.href!} className={itemCls} onClick={closeMobile} aria-current={active ? "page" : undefined}>
       {inner}
     </Link>
   );

@@ -327,6 +327,26 @@ Most people are right-handed: their thumb on a phone and their mouse on a laptop
 Check it at 393 px, not only on a laptop. Chrome will not shrink a maximised window, so load the page in a 393 px
 wide `iframe` to see the phone layout.
 
+## 24. The sidebar: few headings, folders, one lit row
+
+Folded, the whole menu fits a laptop screen without scrolling (the owner, 10 Dec 2026, pointing at NICE's and
+Letshego's sidebars; the rules are coding-notes `nextjs/dashboard-sidebar-groups.md`). In
+[lib/menuItems.ts](../lib/menuItems.ts):
+
+- **A few headings** over pages that share a purpose: Selling (a vendor's), Marketplace, Administration. None over
+  Dashboard.
+- **What is opened every day stands alone** (Vendors, Shops, Orders, Users); **what is opened now and then folds**
+  under one parent with the domain's word: Money (Overview, Payments, Payouts, Refunds), Catalogue, Setup (Delivery
+  areas, Platform settings), System (Roles & permissions, Audit trail, Queues). A folder of one page is not a folder.
+- Children carry no icon (a dot on a guide line); no two root icons one reader sees look alike.
+- **One row is lit**: the page you are on is filled and has `aria-current="page"`; the folder holding it only takes
+  the colour. The page's folder opens itself on arrival; nothing closes on its own.
+- **Docked to icons**, a folder's icon opens the sidebar with its pages out (there is nowhere else to show them).
+- Moving a page between groups never changes its name or link. A new page goes into an existing group or folder;
+  a new root row needs a reason it is opened every day.
+
+Proved by [e2e/admin/sidebar.spec.ts](../e2e/admin/sidebar.spec.ts) at 1366 x 768, as the Admin (the longest menu).
+
 ## Checking it
 
 Take the pictures and look at them before saying a screen is done (coding-notes
