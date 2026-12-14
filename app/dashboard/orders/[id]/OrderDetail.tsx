@@ -166,7 +166,12 @@ export default function OrderDetail() {
           )}
           <Card title="Buyer">
             <p className="font-semibold">{order.buyer.name}</p>
-            <p className="mt-1"><a href={`tel:+${order.buyer.phone}`} className="text-(--brand-ink) hover:underline"><span className="pi pi-phone mr-1 text-xs" aria-hidden />{ugandanLocal(order.buyer.phone)}</a></p>
+            {order.buyer.phone ? (
+              <p className="mt-1"><a href={`tel:+${order.buyer.phone}`} className="text-(--brand-ink) hover:underline"><span className="pi pi-phone mr-1 text-xs" aria-hidden />{ugandanLocal(order.buyer.phone)}</a></p>
+            ) : (
+              <p className="mt-1 text-sm text-(--text-muted)">No phone given</p>
+            )}
+            {order.channel !== "Marketplace" && <p className="mt-1 text-sm text-(--text-muted)">Recorded by the shop: {order.channel}</p>}
             {order.buyer.email && <p className="mt-1 text-sm text-(--text-muted)">{order.buyer.email}</p>}
             {order.note && <p className="mt-3 rounded-lg bg-(--bg-muted) p-3 text-sm"><span className="font-semibold">Note: </span>{order.note}</p>}
           </Card>

@@ -15,7 +15,7 @@ import { visitSource } from "@/components/storefront/VisitSource";
 import { newUlid } from "@/lib/ulid";
 import type { Gateway } from "@/services/types/money";
 import PlaceSearch from "@/components/storefront/orders/PlaceSearch";
-import type { BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, QuoteShop, ShopChoice } from "@/services/types/orders";
+import type { BuyerProfile, CartLineInput, Fulfilment, MarketplacePaymentMethod, QuoteShop, ShopChoice } from "@/services/types/orders";
 
 const field = "min-h-12 w-full rounded-(--shop-radius-control) border border-black/15 bg-white px-3 text-base outline-none focus:border-(--shop-primary) focus:ring-2 focus:ring-(--shop-primary)/25";
 
@@ -132,7 +132,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   const ready = !!profile && !!quote.data?.can_place && payReady && name.trim().length >= 2 && (!delivering || street.trim().length > 0) && !quote.isFetching;
 
   const choose = (shopId: string, fulfilment: Fulfilment) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], fulfilment } }));
-  const choosePay = (shopId: string, method: PaymentMethod) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], payment_method: method } }));
+  const choosePay = (shopId: string, method: MarketplacePaymentMethod) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], payment_method: method } }));
   const pickAddress = (id: string) => {
     setAddressId(id);
     const saved = profile?.addresses.find((a) => a.id === id);
@@ -291,7 +291,7 @@ function Choice({ name, checked, onChange, title, detail, disabled = false, asid
 }
 
 /** How a way to pay reads to the buyer. */
-function payLabel(method: PaymentMethod, fulfilment: Fulfilment | null): { title: string; detail: string } {
+function payLabel(method: MarketplacePaymentMethod, fulfilment: Fulfilment | null): { title: string; detail: string } {
   switch (method) {
     case "Pay on delivery":
       return fulfilment === "Collect"
@@ -304,7 +304,7 @@ function payLabel(method: PaymentMethod, fulfilment: Fulfilment | null): { title
   }
 }
 
-function ShopPart({ part, picked, choose, choosePay }: { part: QuoteShop; picked?: ShopChoice; choose: (f: Fulfilment) => void; choosePay: (m: PaymentMethod) => void }) {
+function ShopPart({ part, picked, choose, choosePay }: { part: QuoteShop; picked?: ShopChoice; choose: (f: Fulfilment) => void; choosePay: (m: MarketplacePaymentMethod) => void }) {
   // While the new quote is on its way the buyer's tap shows at once, never springing back to the old answer; the
   // quote then has the last word (a way the shop cannot take comes back unpicked).
   const fulfilment = picked?.fulfilment ?? part.fulfilment;

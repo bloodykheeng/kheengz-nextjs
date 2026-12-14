@@ -24,7 +24,13 @@ export const OPEN_STATUSES: ShopOrderStatus[] = ["Awaiting payment", "Placed", "
 export type Fulfilment = "Delivery" | "Collect";
 
 /** App\Enums\PaymentMethod. Mobile Money and card are paid online, in one payment per order (D41). */
-export type PaymentMethod = "Pay on delivery" | "Mobile Money" | "Card";
+export type PaymentMethod = "Pay on delivery" | "Mobile Money" | "Card" | "Cash" | "Mobile Money to the shop";
+
+/** The ways a buyer pays at the marketplace's checkout (App\Enums\PaymentMethod::marketplace()). */
+export type MarketplacePaymentMethod = Extract<PaymentMethod, "Pay on delivery" | "Mobile Money" | "Card">;
+
+/** App\Enums\OrderChannel: how an order came (D49). Cash and Mobile Money to the shop are for sales the shop records. */
+export type OrderChannel = "Marketplace" | "Walk-in" | "Phone call" | "WhatsApp";
 
 /** App\Enums\OrderActor. */
 export type OrderActor = "Buyer" | "Shop" | "Kheengz" | "Automatic";
@@ -133,7 +139,7 @@ export interface CartLineInput {
 
 export interface ShopChoice {
   fulfilment?: Fulfilment | null;
-  payment_method?: PaymentMethod | null;
+  payment_method?: MarketplacePaymentMethod | null;
 }
 
 export interface QuoteLine {
@@ -159,8 +165,8 @@ export interface QuoteShop {
   delivery: { available: boolean; fee: number | null; usual_time: string | null; reason: string | null };
   collect: { available: boolean; reason: string | null };
   fulfilment: Fulfilment | null;
-  payment_methods: { method: PaymentMethod; available: boolean; reason: string | null }[];
-  payment_method: PaymentMethod;
+  payment_methods: { method: MarketplacePaymentMethod; available: boolean; reason: string | null }[];
+  payment_method: MarketplacePaymentMethod;
   items_total: number;
   delivery_fee: number;
   total: number;
@@ -309,7 +315,11 @@ export interface ShopOrder {
   rider: { id: string | null; name: string; phone: string } | null;
   shop?: { id: string; name: string; slug: string; vendor_id: string; phone: string | null };
   location?: { id: string; name: string; address: string; area: string };
-  buyer: { name: string; phone: string; email: string | null };
+  /** A walk-in may leave no phone (D49). */
+  buyer: { name: string; phone: string | null; email: string | null };
+  channel: OrderChannel;
+  /** When a sale the shop recorded on the phone happened (the phone's time). */
+  recorded_at: string | null;
   delivery: { area: string | null; street: string | null; directions: string | null; latitude: string | null; longitude: string | null } | null;
   note: string | null;
   items?: OrderItem[];
