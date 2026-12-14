@@ -11,6 +11,27 @@ test("the dashboard offers the Admin's shortcuts", async ({ page }) => {
   await expect(page.getByText("No sales yet")).toHaveCount(0);
 });
 
+test("the figures follow the period, and a card's arrow opens the orders it counted", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: /The marketplace/ })).toBeVisible();
+  const period = page.getByRole("group", { name: "Period and shop" });
+  await expect(period).toBeVisible();
+  await expect(page.getByText("Value ordered", { exact: true })).toBeVisible();
+
+  // A preset is in the address, so a reload or a shared link keeps it.
+  await period.getByRole("button", { name: "Week" }).click();
+  await expect(page).toHaveURL(/period=week/);
+  await expect(page.getByLabel("Showing").first()).toBeVisible();
+
+  // The Orders card's arrow: the orders list with the same window, said in words, and a way back to every order.
+  const arrow = page.getByRole("link", { name: "Open the orders placed" }).first();
+  await expect(arrow).toHaveAttribute("href", /\/dashboard\/orders\?moved=placed&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+  await page.goto((await arrow.getAttribute("href"))!);
+  await expect(page.getByText(/^Placed \d/)).toBeVisible();
+  await page.getByRole("button", { name: "Every order" }).click();
+  await expect(page).not.toHaveURL(/moved=/);
+});
+
 test("Users lists the seeded Admin", async ({ page }) => {
   await page.goto("/dashboard/users");
 

@@ -1,19 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
-import { Button } from "primereact/button";
-import { InputText } from "primereact/inputtext";
+import React from "react";
 import { SelectButton } from "primereact/selectbutton";
 import type { DataTablePageEvent, DataTableSortEvent } from "primereact/datatable";
 import { useQuery } from "@tanstack/react-query";
+import { DateTime } from "luxon";
 import PrimeReactDataTable, { viewAction } from "@/components/dashboard/tables/PrimeReactDataTable";
+import ListSearch from "@/components/dashboard/tables/ListSearch";
 import { PageHeader, StatusTag } from "@/components/dashboard/ui";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { useListParams, columnSortToParam, DEFAULT_PAGE } from "@/hooks/useListParams";
-import { useResetWhen } from "@/hooks/useResetOnOpen";
 import { usePermissions } from "@/hooks/usePermissions";
 import { APP_NAME } from "@/lib/brand";
 import { dateTime, timeAgo, ugx } from "@/lib/format";
+import { periodLabel } from "@/lib/period";
 import type { ExportColumn } from "@/lib/exportRows";
 import { getShopOrders } from "@/services/orders/orders-service";
 import type { ShopOrder } from "@/services/types/orders";
@@ -24,6 +24,12 @@ const VIEWS = [
   { label: "Waiting", value: "waiting" },
   { label: "Open", value: "open" },
 ];
+
+/** A dashboard card's moves, in words (App\Models\ShopOrder::MOVES). */
+const MOVED: Record<string, string> = { placed: "Placed", handed_over: "Handed over", stopped: "Cancelled or returned" };
+
+/** The day a window's edge falls on: a bare day as it is, a picker's instant on the viewer's own clock. */
+const dayOf = (value: string) => (value.includes("T") ? DateTime.fromISO(value).toLocal().toISODate() ?? value : value);
 
 /**
  * Shop orders (docs/orders.md): a shop's people see their shops' orders, Kheengz every one. It opens on all of them,
@@ -36,17 +42,23 @@ export default function OrdersList() {
   const { page, pageSize, search, sort, sortField, sortOrder, first, getParam, pushParams, setFilters } = useListParams();
   const view = getParam("view");
   const waiting = view === "waiting";
-  const [searchInput, setSearchInput] = useState(search);
-  useResetWhen(search, () => setSearchInput(search));
+  // A dashboard card's window (docs/dashboard.md): the orders that moved so (placed, handed over, stopped) between
+  // these days, in one shop or all, exactly what the card counted.
+  const moved = MOVED[getParam("moved")] ? getParam("moved") : "";
+  const cardWindow = moved ? { moved, from: getParam("from"), to: getParam("to"), shop: getParam("shop"), shopName: getParam("shopName") } : null;
 
   const filters = {
     "filter[search]": search || undefined,
     "filter[status]": waiting ? "Placed" : undefined,
     "filter[open]": view === "open" ? 1 : undefined,
+    "filter[moved]": cardWindow?.moved || undefined,
+    "filter[from]": cardWindow?.from || undefined,
+    "filter[to]": cardWindow?.to || undefined,
+    "filter[shop_id]": cardWindow?.shop || undefined,
     sort: sort || (waiting ? "created_at" : undefined),
   };
   const query = useQuery({
-    queryKey: ["shop-orders", page, pageSize, search, view, sort],
+    queryKey: ["shop-orders", page, pageSize, search, view, sort, cardWindow],
     queryFn: () => getShopOrders({ ...filters, page, per_page: pageSize }),
     placeholderData: (previous) => previous,
     refetchInterval: 60_000,
@@ -92,17 +104,23 @@ export default function OrdersList() {
         data={rows}
         columns={columns}
         loading={query.isPending || query.isPlaceholderData}
-        emptyMessage={search ? "No orders match." : waiting ? "Nothing waiting. New orders show here, and in the bell." : "No orders yet."}
+        emptyMessage={search || cardWindow ? "No orders match." : waiting ? "Nothing waiting. New orders show here, and in the bell." : "No orders yet."}
+        statusChips={cardWindow && (
+          <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-(--text-secondary)" aria-label="Showing">
+            <i className="pi pi-filter text-xs text-(--text-muted)" aria-hidden />
+            <span>{[`${MOVED[cardWindow.moved]} ${periodLabel(dayOf(cardWindow.from), dayOf(cardWindow.to))}`, cardWindow.shopName].filter(Boolean).join(" · ")}</span>
+            <button type="button" onClick={() => setFilters({ moved: "", from: "", to: "", shop: "", shopName: "" })} className="inline-flex items-center gap-1 text-xs font-medium text-(--brand-ink) underline">
+              <i className="pi pi-times text-[0.6rem]" aria-hidden /> Every order
+            </button>
+          </p>
+        )}
         fileName={`${APP_NAME} orders`}
         exportAll={{ fetchPage: (p: number, pp: number) => getShopOrders({ ...filters, page: p, per_page: pp }), columns: exportColumns }}
         headerContent={
           <div className="flex flex-wrap items-center gap-2">
             <SelectButton value={view} options={VIEWS.map((v) => ({ ...v, label: v.value === "waiting" && query.data?.waiting ? `Waiting (${query.data.waiting})` : v.label }))}
               onChange={(e) => pushParams({ view: (e.value as string | null) ?? view, page: DEFAULT_PAGE, sort: "" })} allowEmpty={false} />
-            <form onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchInput.trim() }); }} className="flex">
-              <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Number, buyer or phone" className="w-56 rounded-r-none! text-sm" />
-              <Button type="submit" icon="pi pi-search" severity="secondary" outlined className="rounded-l-none!" aria-label="Search" />
-            </form>
+            <ListSearch value={search} onSearch={(s) => setFilters({ search: s })} placeholder="Number, buyer or phone" label="Search orders" className="w-56" />
           </div>
         }
         pagination={{ total: query.data?.meta.total ?? 0, rows: pageSize, first, onPageChange: (e: DataTablePageEvent) => pushParams({ page: (e.page ?? 0) + 1, pageSize: e.rows }) }}

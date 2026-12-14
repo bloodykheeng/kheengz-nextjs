@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { canAccessRoute } from "@/lib/routeAccess";
 import type { Permission } from "@/lib/permissions";
 import { PageHeader } from "@/components/dashboard/ui";
+import Overview from "@/components/dashboard/insights/Overview";
 import { useTimeGreeting } from "@/hooks/useTimeGreeting";
 
 interface Shortcut {
@@ -53,6 +54,15 @@ export default function DashboardHome() {
     <div className="space-y-6">
       <PageHeader title={`${greeting}, ${user?.name?.split(" ")[0] ?? "there"}`} subtitle="Everything you look after, in one place." />
 
+      {/* The figures, for those who see orders: every shop for Kheengz, theirs for a vendor's people (docs/dashboard.md). */}
+      {(can("view orders") || can("run shops")) && (
+        // It reads its period and shop from the address: in its own boundary, so the page's shell is prerendered.
+        <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-(--border-color)" aria-busy="true" />}>
+          <Overview />
+        </Suspense>
+      )}
+
+      {shortcuts.length > 0 && <h2 className="m-0 text-lg font-semibold text-(--text-primary)">Go to</h2>}
       {shortcuts.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {shortcuts.map((s) => (

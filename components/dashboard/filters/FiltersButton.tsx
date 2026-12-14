@@ -48,6 +48,14 @@ const keysOf = (f: FilterField): string[] => (f.type === "dateRange" ? [f.from, 
 /** Every URL key the groups write: what a list reads back with `getParam`. */
 export const filterKeys = (groups: FilterGroup[]) => groups.flatMap((g) => g.fields.flatMap(keysOf));
 
+/**
+ * The filters in force as one sentence ("Shop: Home Nest · Status: Delivered"), for a dashboard to say under its period
+ * instead of chips beside the buttons (Letshego's ScopeLine). Empty when none.
+ */
+export function describeFilters(groups: FilterGroup[], values: FilterValues): string {
+  return chipsFor(groups, values).map((c) => c.text).join(" · ");
+}
+
 /** One removable chip per filter in force, in words. */
 function chipsFor(groups: FilterGroup[], values: FilterValues) {
   return groups.flatMap((g) =>
@@ -81,11 +89,14 @@ export default function FiltersButton({
   values,
   onApply,
   width = "34rem",
+  chips: showChips = true,
 }: {
   groups: FilterGroup[];
   values: FilterValues;
   onApply: (values: FilterValues) => void;
   width?: string;
+  /** Chips beside the button (lists); off where the page says its filters as a sentence (a dashboard's ScopeLine). */
+  chips?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<FilterValues>(values);
@@ -144,7 +155,7 @@ export default function FiltersButton({
           <span className="pointer-events-none absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-(--brand) px-1 text-[0.65rem] font-bold text-white">{chips.length}</span>
         )}
       </span>
-      {chips.map((c) => (
+      {showChips && chips.map((c) => (
         <span key={c.id} className="inline-flex max-w-64 items-center gap-1 rounded-full bg-(--brand-light) py-1 pl-3 pr-1 text-xs font-medium text-(--brand-ink)">
           <span className="truncate">{c.text}</span>
           <button

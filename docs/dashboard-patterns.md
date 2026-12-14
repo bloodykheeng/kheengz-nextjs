@@ -400,6 +400,29 @@ Proved for categories by [e2e/admin/categories.spec.ts](../e2e/admin/categories.
 - **A shop's terms are a paged list**, one place at a time in a dialog, ticked rows removed together; a missing place
   is asked for ("Ask for a place") and answered on Place requests (Setup).
 
+## 28. The home page's figures
+
+After Letshego's dashboards (`components/dashboard/insights/`), the newest foundation; the API side is
+`kheengz-laravel/docs/dashboard.md` (D44).
+
+- **One period bar** (`PeriodBar`): Today / Week / Month / Quarter / Year so far as one switch (the business's days,
+  sent as bare days), Pick days for one day or a range with quick picks (`PeriodPicker`; the person's own days, sent
+  as UTC instants), and one Filters dialog (which shop; the API keeps a vendor's people to theirs). All in the address
+  (`useReportScope`), so a reload or a shared link keeps it.
+- **One sentence says what is shown** (`ScopeLine`): the period, the filters in words, Clear filters, and Updating
+  while another period's figures load (the old stay, dimmed).
+- **Needs you now** first: what to act on today, each a link to the list that holds it (waiting orders, refunds to
+  send, failed payouts, reviews, requests), whatever the period.
+- **Figure cards** (`KpiCard`): the figure (short money, `UGX 1.2M`), its change against the same days just before
+  with a hover card giving both figures in full and the dates (`ChangeBadge`, stays while pointed at so it can be
+  copied; red when a rise is bad, as for cancellations), and a quiet arrow (`OpenLink`, shown on hover, focus or
+  touch screens) opening **exactly the rows it counted**: the orders list with `moved`, `from`, `to` and `shop`,
+  which it says in words with "Every order" to clear.
+- **Charts** (`ChartCard` + `charts.tsx`, Highcharts through `BaseChart`): orders and their value by day, week or
+  month; where the period's orders went; how they were paid; top shops (several shops only) and top products.
+  Short amounts on the chart, full ones in the hover; empty, failed and loading are three different states.
+- The help (i) by the title says how every figure is counted.
+
 ## Checking it
 
 Take the pictures and look at them before saying a screen is done (coding-notes

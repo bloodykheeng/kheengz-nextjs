@@ -3,7 +3,17 @@
  *
  * Money is whole Ugandan shillings: never decimals. Dates are stored in UTC
  * and shown in the viewer's own clock, which for nearly everyone is Kampala.
+ * The business's days (a dashboard's "today" and "this month", the days sent to the API) are Kampala's,
+ * BUSINESS_TIMEZONE on the API, wherever the page is opened (coding-notes dates-and-timezones §1).
  */
+
+import { DateTime } from "luxon";
+
+/** The business's timezone, as the API's `app.business_timezone`. */
+export const BUSINESS_TIMEZONE = "Africa/Kampala";
+
+/** Now on the business's clock: its today, its week, its month. */
+export const businessNow = () => DateTime.now().setZone(BUSINESS_TIMEZONE);
 
 const ugxFormatter = new Intl.NumberFormat("en-UG", { maximumFractionDigits: 0 });
 

@@ -20,6 +20,22 @@ export const accountPicker = (label = "Account"): FilterField => ({
   searchPlaceholder: "Name, email, phone or username",
 });
 
+/**
+ * One shop by name (`shop` / `shopName`). Reads /shops, which answers with the shops the person may see: every shop
+ * for Kheengz, the shops they run for a vendor's people.
+ */
+export const shopPicker = (label = "Shop"): FilterField => ({
+  type: "picker",
+  key: "shop",
+  labelKey: "shopName",
+  label,
+  queryKey: ["shops", "shop-filter"],
+  queryFn: ({ page, search }) => axiosAPI.get("/v1/shops", { params: cleanParams({ page, per_page: 10, "filter[search]": search || undefined }) }),
+  mapOption: (s: { id: string; name: string; status?: string }) => ({ value: s.id, label: s.name, note: s.status === "Active" ? undefined : s.status }),
+  placeholder: "Every shop",
+  searchPlaceholder: "Shop name",
+});
+
 /** From / To on the URL keys every list uses (`from` / `to`). */
 export const dateRange = (label = "Date"): FilterField => ({ type: "dateRange", from: "from", to: "to", label });
 
