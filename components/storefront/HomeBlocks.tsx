@@ -27,7 +27,8 @@ function Block({ shop, block, first }: { shop: StoreShop; block: HomeBlock; firs
     case "Hero": {
       const image = block.image_url ?? shop.look.banner_url;
       return (
-        <section className={`relative overflow-hidden bg-(--shop-primary) text-(--shop-on-primary) ${first ? "" : "mt-10"}`}>
+        // The shop's band: its own colour and white text in both modes (ink-fixed, app/globals.css).
+        <section className={`ink-fixed relative overflow-hidden bg-(--shop-primary-light) text-white ${first ? "" : "mt-10"}`}>
           {image && <Image src={image} alt="" fill priority sizes="100vw" className="object-cover" />}
           {image && <span className="absolute inset-0 bg-linear-to-t from-black/70 via-black/35 to-black/10" aria-hidden />}
           <div className={`${wrap} relative flex min-h-64 flex-col justify-end py-10 sm:min-h-80 sm:py-14`}>
@@ -51,7 +52,7 @@ function Block({ shop, block, first }: { shop: StoreShop; block: HomeBlock; firs
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {shop.sections.map((s) => (
               <li key={s.slug}>
-                <Link href={sectionPath(shop.slug, s.slug)} className="group relative flex aspect-4/3 items-end overflow-hidden rounded-(--shop-radius) bg-(--shop-primary-soft) p-3">
+                <Link href={sectionPath(shop.slug, s.slug)} className={`group relative flex aspect-4/3 items-end overflow-hidden rounded-(--shop-radius) bg-(--shop-primary-soft) p-3 ${s.photo_url ? "ink-fixed" : ""}`}>
                   {s.photo_url && <Image src={s.photo_url} alt="" fill sizes="(min-width: 640px) 25vw, 50vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.04]" />}
                   {s.photo_url && <span className="absolute inset-0 bg-linear-to-t from-black/65 to-transparent" aria-hidden />}
                   <span className={`relative ${s.photo_url ? "text-white" : "text-(--shop-primary)"}`}>
@@ -82,7 +83,7 @@ function Block({ shop, block, first }: { shop: StoreShop; block: HomeBlock; firs
       const href = block.section ? sectionPath(shop.slug, block.section.slug) : shopPath(shop.slug, "/search");
       return (
         <section className={`${wrap} mt-10`}>
-          <Link href={href} className="group relative flex min-h-44 flex-col justify-center overflow-hidden rounded-(--shop-radius) bg-(--shop-accent) px-6 py-8 text-(--shop-on-accent) sm:px-10">
+          <Link href={href} className="ink-fixed group relative flex min-h-44 flex-col justify-center overflow-hidden rounded-(--shop-radius) bg-(--shop-accent) px-6 py-8 text-(--shop-on-accent) sm:px-10">
             {block.image_url && <Image src={block.image_url} alt="" fill sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" />}
             {block.image_url && <span className="absolute inset-0 bg-black/45" aria-hidden />}
             <span className={`relative ${block.image_url ? "text-white" : ""}`}>
@@ -143,7 +144,7 @@ function Block({ shop, block, first }: { shop: StoreShop; block: HomeBlock; firs
           href={whatsAppUrl(shop.phone, `Hello ${shop.name}, I found you on your shop page.`)}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed bottom-5 right-5 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[#1F8F4E] px-5 font-semibold text-white shadow-lg shadow-black/20 hover:bg-[#187A42]"
+          className="ink-fixed fixed bottom-5 right-5 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[#1F8F4E] px-5 font-semibold text-white shadow-lg shadow-black/20 hover:bg-[#187A42]"
         >
           <span className="pi pi-whatsapp text-xl" aria-hidden />
           <span>{block.title ?? "Chat with us"}</span>

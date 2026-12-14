@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import CartButton from "./CartButton";
+import StoreThemeToggle from "./StoreThemeToggle";
 import VisitSource from "./VisitSource";
 import { APP_NAME } from "@/lib/brand";
 import { ugandanLocal } from "@/lib/phone";
 import { initials } from "@/lib/format";
 import { fontPair } from "@/lib/storefront/fonts";
 import { sectionPath, shopPath, whatsAppUrl } from "@/lib/storefront/links";
+import { ShopScopeProvider } from "@/lib/storefront/scope";
 import { shopThemeStyle } from "@/lib/storefront/theme";
 import type { StoreShop } from "@/services/types/storefront";
 
@@ -22,6 +24,8 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
   const where = shop.locations.find((l) => l.is_default) ?? shop.locations[0];
 
   return (
+    // Buying stays in the shop: its cart button, cart, checkout, orders and tracking (lib/storefront/scope.tsx).
+    <ShopScopeProvider shop={{ slug: shop.slug, name: shop.name }}>
     <div className={`shop-scope flex min-h-dvh flex-col bg-white text-black/90 ${fonts.className}`} style={{ ...shopThemeStyle(shop.look), ...fonts.style }}>
       <header className="sticky top-0 z-30 border-b border-black/10 bg-white/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
@@ -45,6 +49,7 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
           <Link href={shopPath(shop.slug, "/search")} className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-(--shop-radius-control) text-black/70 hover:bg-black/5 sm:hidden" aria-label={`Search ${shop.name}`}>
             <span className="pi pi-search" aria-hidden />
           </Link>
+          <StoreThemeToggle className="shrink-0" />
           <CartButton className="shrink-0" />
         </div>
         {shop.sections.length > 0 && (
@@ -64,7 +69,7 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
       <main className="flex-1">{children}</main>
       <VisitSource />
 
-      <footer className="mt-16 bg-(--shop-primary-dark) text-white/85">
+      <footer className="ink-fixed mt-16 bg-(--shop-deep) text-white/85">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:grid-cols-3 sm:px-6">
           <div>
             <p className="shop-heading text-lg font-bold text-white">{shop.name}</p>
@@ -90,10 +95,16 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
             </a>
           </div>
         </div>
+        <nav aria-label={`${shop.name} orders`} className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 px-4 pb-4 text-sm sm:px-6">
+          <Link href={shopPath(shop.slug, "/orders")} className="inline-flex min-h-11 items-center font-semibold hover:underline">My orders</Link>
+          <Link href={shopPath(shop.slug, "/track")} className="inline-flex min-h-11 items-center font-semibold hover:underline">Track an order</Link>
+        </nav>
+        {/* The one way out of the shop, said as such. */}
         <p className="border-t border-white/10 py-4 text-center text-xs text-white/55">
-          Sold on <Link href="/" className="font-semibold hover:underline">{APP_NAME}</Link>. Pay on delivery. <Link href="/track" className="font-semibold hover:underline">Track an order</Link>
+          Sold on {APP_NAME}. Pay on delivery. <Link href="/" className="font-semibold hover:underline">Visit every shop on {APP_NAME} <span aria-hidden>→</span></Link>
         </p>
       </footer>
     </div>
+    </ShopScopeProvider>
   );
 }

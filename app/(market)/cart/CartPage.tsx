@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useHydrated } from "@/hooks/useHydrated";
 import { ugx } from "@/lib/format";
-import { buyerApi } from "@/lib/storefront/buyer";
+import { APP_NAME } from "@/lib/brand";
+import { BuyerApiError, buyerApi } from "@/lib/storefront/buyer";
 import { removeFromCart, setQuantity, tidyQuantity, useCart, type CartLine } from "@/lib/storefront/cart";
 import { productPath, shopPath } from "@/lib/storefront/links";
+import { inScope, useStoreHref, useStoreScope } from "@/lib/storefront/scope";
 import type { QuoteLine } from "@/services/types/orders";
 
 /**
@@ -17,7 +19,12 @@ import type { QuoteLine } from "@/services/types/orders";
  */
 export default function CartPage() {
   const hydrated = useHydrated();
-  const cart = useCart();
+  const scope = useStoreScope();
+  const href = useStoreHref();
+  const everything = useCart();
+  // Inside a shop, its own lines; the rest wait in the whole cart, said below (lib/storefront/scope.tsx).
+  const cart = inScope(everything, scope);
+  const elsewhere = everything.length - cart.length;
   const lines = cart.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity }));
   const quote = useQuery({
     queryKey: ["quote", "cart", lines],
@@ -28,12 +35,22 @@ export default function CartPage() {
 
   if (!hydrated) return <div className="mt-6 h-40 animate-pulse rounded-(--shop-radius) bg-black/5" aria-busy="true" />;
 
+  const otherShops = scope.shop && elsewhere > 0 && (
+    <p className="rounded-(--shop-radius-control) bg-black/5 p-3 text-sm text-black/70">
+      You also have {elsewhere} {elsewhere === 1 ? "item" : "items"} from other shops.{" "}
+      <Link href="/cart" className="font-semibold text-(--shop-primary) underline">See your whole cart on {APP_NAME}</Link>
+    </p>
+  );
+
   if (cart.length === 0) {
     return (
-      <div className="mt-6 rounded-(--shop-radius) border border-dashed border-black/20 bg-white p-8 text-center">
-        <p className="text-lg font-semibold">Your cart is empty.</p>
-        <p className="mt-1 text-black/60">Find something you need, then tap Add to cart.</p>
-        <Link href="/" className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Start shopping</Link>
+      <div className="mt-6 space-y-3">
+        <div className="rounded-(--shop-radius) border border-dashed border-black/20 bg-white p-8 text-center">
+          <p className="text-lg font-semibold">{scope.shop ? `Nothing from ${scope.shop.name} in your cart.` : "Your cart is empty."}</p>
+          <p className="mt-1 text-black/60">Find something you need, then tap Add to cart.</p>
+          <Link href={href("/")} className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Start shopping</Link>
+        </div>
+        {otherShops}
       </div>
     );
   }
@@ -46,6 +63,12 @@ export default function CartPage() {
 
   return (
     <div className="mt-6 space-y-5">
+      {quote.isError && (
+        <p className="flex flex-wrap items-center justify-between gap-2 rounded-(--shop-radius-control) bg-red-50 p-3 text-sm text-red-800" role="alert">
+          {quote.error instanceof BuyerApiError ? quote.error.message : "We could not check today's prices."}
+          <button type="button" onClick={() => void quote.refetch()} className="min-h-11 font-semibold underline">Try again</button>
+        </p>
+      )}
       {shops.map(([slug, shopLines]) => (
         <section key={slug} className="rounded-(--shop-radius) border border-black/10 bg-white" aria-labelledby={`cart-${slug}`}>
           <h2 id={`cart-${slug}`} className="border-b border-black/10 px-4 py-3 font-bold sm:px-5">
@@ -61,12 +84,13 @@ export default function CartPage() {
         <div className="flex justify-between text-lg font-bold"><span>Items</span><span>{ugx(itemsTotal)}</span></div>
         <p className="mt-1 text-sm text-black/60">Delivery is added at checkout, once you choose your area. Pay when you get your things.</p>
         {blocked && <p className="mt-3 rounded-(--shop-radius-control) bg-amber-50 p-3 text-sm text-amber-900" role="status">Some items need a change before you check out: see the notes above.</p>}
-        <Link href="/checkout" aria-disabled={blocked} tabIndex={blocked ? -1 : undefined}
+        <Link href={href("/checkout")} aria-disabled={blocked} tabIndex={blocked ? -1 : undefined}
           className={`mt-4 flex min-h-12 w-full items-center justify-center rounded-(--shop-radius-control) px-5 font-bold ${blocked ? "pointer-events-none bg-black/10 text-black/45" : "bg-(--shop-primary) text-(--shop-on-primary) hover:bg-(--shop-primary-dark)"}`}>
           Check out
         </Link>
-        <Link href="/" className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-(--shop-primary) hover:underline">Keep shopping</Link>
+        <Link href={href("/")} className="mt-2 flex min-h-11 items-center justify-center text-sm font-semibold text-(--shop-primary) hover:underline">Keep shopping</Link>
       </div>
+      {otherShops}
     </div>
   );
 }

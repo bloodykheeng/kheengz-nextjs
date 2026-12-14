@@ -1,5 +1,6 @@
 import { clearAuthCookies } from "@/services/axiosApi";
 import { isDashboardRoute } from "@/lib/routeAccess";
+import { BuyerApiError } from "@/lib/storefront/buyer";
 
 /** What an axios (or fetch) failure may carry. Every part is optional: the error arrives as unknown. */
 type FailedRequest = {
@@ -43,6 +44,9 @@ export function handleApiError(
   { toast, router }: HandleApiErrorDeps,
 ): void {
   if (!error) return;
+  // A buyer's call (lib/storefront/buyer.ts) is the storefront's to report, inline and in the shop's own style: never
+  // the dashboard's toast, which painted "contact the administrator" over My orders while the API was starting.
+  if (error instanceof BuyerApiError) return;
   // Read now, when the error arrives: the page the person is on at that moment.
   const pathname = window.location.pathname;
 

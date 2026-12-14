@@ -329,3 +329,25 @@ body {
 .shop-scope { font-family: var(--shop-body); color-scheme: light; }
 .shop-scope .shop-heading { font-family: var(--shop-heading); }
 .shop-scope :focus-visible { outline: 2px solid var(--shop-primary); outline-offset: 2px; }
+
+/* Dark mode on the storefront (D43). The storefront draws with Tailwind's white
+   (surfaces) and black at an opacity (text, borders), which Tailwind 4 reads from
+   --color-white and --color-black: swapping the two here turns every page dark
+   without touching a component. The shop's colour switches to its lifted twin
+   (lib/storefront/theme.ts, primaryForDark), which reads on the dark page.
+   `.ink-fixed` marks what must keep real white and black in both modes: text on
+   photos, the footer band on the shop's deep colour, white-on-brand buttons. */
+.dark .shop-scope {
+  color-scheme: dark;
+  --color-white: #121614;
+  --color-black: #edf1ee;
+  --sf-primary: var(--shop-primary-dark-mode);
+  --sf-on-primary: var(--shop-on-primary-dark-mode);
+}
+.dark .shop-scope .ink-fixed {
+  --color-white: #ffffff;
+  --color-black: #000000;
+}
+/* Cards on the page: a step lighter than the page in dark mode, so a card reads
+   as a card (light mode keeps white cards on the shop's white or the cream). */
+.dark .shop-scope .bg-white:not(.ink-fixed .bg-white) { background-color: #1a201d; }

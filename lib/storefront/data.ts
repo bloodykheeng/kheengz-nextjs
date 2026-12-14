@@ -81,6 +81,16 @@ export async function getProduct(slug: string, productSlug: string): Promise<Sto
 }
 
 /**
+ * The shops whose pages are built ahead (the marketplace's own), the rest at their first visit; one placeholder when
+ * there are none, as Next needs one set. For a shop's pages that take nothing else from the address: its buying pages
+ * (cart, checkout, orders, track), whose title comes from the shop.
+ */
+export async function shopStaticParams(): Promise<{ shop: string }[]> {
+  const shops = (await getMarketHome()).shops.map((s) => ({ shop: s.slug }));
+  return shops.length > 0 ? shops : [{ shop: PLACEHOLDER }];
+}
+
+/**
  * The marketplace's front page. Built into the prerendered shell, so it must not fail the build when the API is
  * away: it then shows empty rows and fills in on the next refresh.
  */

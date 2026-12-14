@@ -35,7 +35,7 @@ export function ProductCard({ product, showShop = false, priority = false }: { p
           </span>
         )}
         {!product.in_stock ? (
-          <span className="absolute left-2 top-2 rounded-(--shop-radius-control) bg-black/75 px-2 py-1 text-xs font-semibold text-white">Sold out</span>
+          <span className="ink-fixed absolute left-2 top-2 rounded-(--shop-radius-control) bg-black/75 px-2 py-1 text-xs font-semibold text-white">Sold out</span>
         ) : off >= 5 ? (
           <span className="absolute left-2 top-2 rounded-(--shop-radius-control) bg-(--shop-accent) px-2 py-1 text-xs font-bold text-(--shop-on-accent)">{off}% off</span>
         ) : null}

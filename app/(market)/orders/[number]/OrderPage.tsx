@@ -7,6 +7,7 @@ import OrderView from "@/components/storefront/orders/OrderView";
 import { useHydrated } from "@/hooks/useHydrated";
 import { ugandanLocal } from "@/lib/phone";
 import { BuyerApiError, buyerApi, useBuyerToken } from "@/lib/storefront/buyer";
+import { useStoreHref } from "@/lib/storefront/scope";
 
 /**
  * An order for the buyer who placed it: right after placing (`?placed=1`, with what happens next), or from My orders
@@ -18,6 +19,7 @@ export default function OrderPage() {
   const { number } = useParams<{ number: string }>();
   const placed = useSearchParams().get("placed") === "1";
   const hydrated = useHydrated();
+  const href = useStoreHref();
   const token = useBuyerToken();
   const queryClient = useQueryClient();
   const order = useQuery({
@@ -31,12 +33,23 @@ export default function OrderPage() {
 
   if (!hydrated || (token && order.isPending)) return <div className="h-64 animate-pulse rounded-(--shop-radius) bg-black/5" aria-busy="true" />;
 
+  const status = order.error instanceof BuyerApiError ? order.error.status : null;
+  // No answer at all (offline, the API down, 5xx): say so and offer again, never "track it" as if it were not theirs.
+  if (token && order.isError && status !== 404 && status !== 401 && status !== 403) {
+    return (
+      <div className="rounded-(--shop-radius) border border-red-200 bg-red-50 p-6 text-center text-red-800" role="alert">
+        <p className="text-lg font-semibold">{order.error instanceof BuyerApiError ? order.error.message : "We could not load this order."}</p>
+        <button type="button" onClick={() => void order.refetch()} className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) border border-red-300 bg-white px-5 font-bold">Try again</button>
+      </div>
+    );
+  }
+
   if (!token || !order.data) {
-    const notFound = order.error instanceof BuyerApiError && order.error.status === 404;
+    const notFound = status === 404;
     return (
       <div className="rounded-(--shop-radius) border border-black/10 bg-white p-6 text-center">
         <p className="text-lg font-semibold">{notFound ? "This order is not on this phone's list." : "Track this order with your phone number."}</p>
-        <Link href={`/track?order=${encodeURIComponent(number)}`} className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Track order {number}</Link>
+        <Link href={href(`/track?order=${encodeURIComponent(number)}`)} className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Track order {number}</Link>
       </div>
     );
   }
@@ -57,8 +70,8 @@ export default function OrderPage() {
       )}
       <OrderView order={data} onChange={(next) => queryClient.setQueryData(["buyer-order", number, token], next)} />
       <p className="flex flex-wrap justify-center gap-x-6 text-sm">
-        <Link href="/orders" className="inline-flex min-h-11 items-center font-semibold text-(--shop-primary) hover:underline">All my orders</Link>
-        <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-(--shop-primary) hover:underline">Keep shopping</Link>
+        <Link href={href("/orders")} className="inline-flex min-h-11 items-center font-semibold text-(--shop-primary) hover:underline">All my orders</Link>
+        <Link href={href("/")} className="inline-flex min-h-11 items-center font-semibold text-(--shop-primary) hover:underline">Keep shopping</Link>
       </p>
     </div>
   );

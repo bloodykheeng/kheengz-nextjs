@@ -1,10 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
-import Cookies from "js-cookie";
-import { THEME_COOKIE } from "@/lib/authCookies";
+import { createContext, useContext } from "react";
+import { setTheme, useThemeChoice, type Theme } from "@/lib/themeStore";
 
-export type Theme = "light" | "dark";
+export type { Theme };
 
 type ThemeContextType = {
   theme: Theme;
@@ -14,50 +13,12 @@ type ThemeContextType = {
 // Named ThemeCtx so it does not clash with the exported provider component below.
 const ThemeCtx = createContext<ThemeContextType | undefined>(undefined);
 
-// The cookie is the store: read in the browser only, so the server renders light and the
-// browser switches after hydration without a mismatch (useSyncExternalStore).
-const listeners = new Set<() => void>();
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-const readTheme = (): Theme => (Cookies.get(THEME_COOKIE) === "dark" ? "dark" : "light");
-const serverTheme = (): Theme => "light";
-
-/** Puts the theme on <html> (Tailwind's `dark:` variant, native controls) and Highcharts' body classes. */
-function applyTheme(theme: Theme): void {
-  const isDark = theme === "dark";
-  const html = document.documentElement;
-
-  html.classList.toggle("dark", isDark);
-  html.classList.toggle("light", !isDark);
-  html.style.colorScheme = theme;
-  html.setAttribute("data-theme", theme);
-
-  document.body.classList.toggle("highcharts-dark", isDark);
-  document.body.classList.toggle("highcharts-light", !isDark);
-}
-
 /**
- * Light or dark for the dashboards and sign-in pages. Storefront pages use the shop's own look,
- * so leaving these pages takes the dark class off again.
+ * Light or dark for the dashboards and sign-in pages. The choice is the site's (lib/themeStore.ts): the storefront
+ * follows it too (D43), so leaving for a shop keeps it.
  */
 export function ThemeContext({ children }: { children: React.ReactNode }) {
-  const theme = useSyncExternalStore(subscribe, readTheme, serverTheme);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  useEffect(() => () => applyTheme("light"), []);
-
-  const setTheme = useCallback((next: Theme) => {
-    Cookies.set(THEME_COOKIE, next, { expires: 365, sameSite: "lax" });
-    listeners.forEach((listener) => listener());
-  }, []);
-
+  const theme = useThemeChoice();
   return <ThemeCtx.Provider value={{ theme, setTheme }}>{children}</ThemeCtx.Provider>;
 }
 

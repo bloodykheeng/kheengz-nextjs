@@ -10,11 +10,12 @@ its rules: `kheengz-laravel/docs/storefront.md`.
 | `/` | the marketplace: search, categories, new in, shops | `app/(market)/page.tsx` |
 | `/c/<category>` | a category with its filters, sort and pages | `app/(market)/c/[slug]/page.tsx` |
 | `/search?q=` | the marketplace's search | `app/(market)/search/page.tsx` |
-| `/s/<shop>` | a shop's homepage: its blocks in the vendor's order | `app/s/[shop]/page.tsx` |
-| `/s/<shop>/c/<section>` | one of the shop's sections | `app/s/[shop]/c/[section]/page.tsx` |
-| `/s/<shop>/search` | all the shop's products, or a search in it | `app/s/[shop]/search/page.tsx` |
-| `/s/<shop>/p/<product>` | a product page | `app/s/[shop]/p/[product]/page.tsx` |
-| `/cart`, `/checkout`, `/orders`, `/track` | buying and following an order: [orders.md](orders.md) | `app/(market)/` |
+| `/shop/<shop>` | a shop's homepage: its blocks in the vendor's order | `app/shop/[shop]/page.tsx` |
+| `/shop/<shop>/c/<section>` | one of the shop's sections | `app/shop/[shop]/c/[section]/page.tsx` |
+| `/shop/<shop>/search` | all the shop's products, or a search in it | `app/shop/[shop]/search/page.tsx` |
+| `/shop/<shop>/p/<product>` | a product page | `app/shop/[shop]/p/[product]/page.tsx` |
+| `/cart`, `/checkout`, `/orders`, `/track` | buying and following an order on the marketplace: [orders.md](orders.md) | `app/(market)/` |
+| `/shop/<shop>/cart`, `/checkout`, `/orders`, `/orders/<number>`, `/track` | the same, inside a shop (below) | `app/shop/[shop]/` |
 | `/dashboard/shops/<id>/look` | the vendor's brand and homepage blocks | `app/dashboard/shops/[id]/look/` |
 | `/dashboard/shops/<id>/preview` | the shop's page as buyers will see it, open or not | `app/dashboard/shops/[id]/preview/` |
 
@@ -24,12 +25,46 @@ CLAUDE.md). The marketplace's frame is `MarketFrame`, a shop's is `ShopFrame`.
 ## A shop's own address
 
 `homenest.kheengz.com` shows Home Nest. `proxy.ts` reads the host: on `<shop>.NEXT_PUBLIC_SHOPS_DOMAIN` it rewrites
-`/`, `/p/...`, `/c/...` and `/search` to the shop's pages under `/s/<shop>`. The app's own links use the long form
-`/s/<shop>/...` (`lib/storefront/links.ts`), which the proxy passes through, so one link works on the marketplace
+`/`, `/p/...`, `/c/...`, `/search` and buying (`/cart`, `/checkout`, `/orders`, `/track`) to the shop's pages under
+`/shop/<shop>`. The app's own links use the long form
+`/shop/<shop>/...` (`lib/storefront/links.ts`), which the proxy passes through, so one link works on the marketplace
 and on the shop's address alike. What is shared and given to search engines (canonical links, Open Graph, the
 share buttons) is the short form on the shop's address, `https://homenest.kheengz.com/p/round-basin`
-(`shopUrl`). On a local machine `shopUrl` gives the `/s/` form. Names the platform keeps (`www`, `api`, `app`,
+(`shopUrl`). On a local machine `shopUrl` gives the `/shop/` form. Names the platform keeps (`www`, `api`, `app`,
 `admin`, `dashboard`) are never shops.
+
+## Staying in a shop
+
+A buyer in a shop stays in it until they choose to leave (D43). `ShopFrame` gives its pages a scope
+(`lib/storefront/scope.tsx`: `ShopScopeProvider`, `useStoreScope`, `useStoreHref`, `inScope`), and every buying link
+goes through `useStoreHref`, so the same components serve the marketplace and a shop:
+
+- The cart button, "View cart", Buy now, checkout, the order after placing, My orders, an order and Track open at
+  `/shop/<shop>/...` (or the short form on the shop's address), in the shop's frame and colours.
+- The shop's cart is its own lines (cart lines carry `shop_slug`); lines from other shops wait in the whole cart, and
+  the shop's cart says so with a link to it. Checkout in a shop takes only its lines.
+- "Start shopping" and "Keep shopping" go back to the shop. A product's category is said, not linked: its page is
+  the whole marketplace.
+- The one way out is the footer's "Visit every shop on Kheengz", said as such.
+
+The shop's buying pages re-use the marketplace's components and metadata. Their body waits for the shop inside
+`<Suspense>` (`app/shop/[shop]/InShop.tsx`), like the shop's homepage, and each is built per shop ahead
+(`generateStaticParams`, `ensureStatic = "navigation"`): otherwise Next reports the layout's shop title as "URL data
+in generateMetadata()" blocking a route that is otherwise static.
+
+Errors on buyer pages are the page's own, inline and in the shop's style, with Try again: `handleApiError` never
+toasts a `BuyerApiError` (the dashboard's toast once said "contact the administrator" over My orders).
+
+## Light and dark
+
+One choice for the whole site (D43, `lib/themeStore.ts`): the dashboards' toggle and the storefront's
+(`StoreThemeToggle`, in both headers) set the same cookie, and `lib/themeBoot.ts` puts `dark` on `<html>` before the
+first paint on every page. The storefront draws with Tailwind's white (surfaces) and black at an opacity (text,
+borders); under `.dark .shop-scope` the stylesheet swaps `--color-white` and `--color-black`, so every page turns
+dark without a component knowing. A shop's colour has a dark twin, lifted towards white until it reads on the dark
+page (`primaryForDark`, 4.5:1), which links, prices and buttons wear in dark mode. What must keep real white and
+black in both modes carries `ink-fixed`: text on photos, the hero band and the footer (the shop's own colour or its
+deep shade, `--shop-deep`), the Sold out badge, white-on-brand buttons. A new white-on-something element needs it.
 
 ## Data: cached on the Next server
 
@@ -142,4 +177,4 @@ marketplace's search. It saves screenshots of the shop and product pages, deskto
 (`docs/e2e-testing.md`).
 
 For a full shop to look at locally, `php artisan db:seed --class=DemoShopSeeder` in the API opens Home Nest Demo
-at `/s/demo` with eight products, photos and stock.
+at `/shop/demo` with eight products, photos and stock.

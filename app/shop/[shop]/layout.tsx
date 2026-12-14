@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * A shop on the storefront, at `/s/<shop>` here and at `<shop>.SHOPS_DOMAIN` through proxy.ts. Its look wraps every
+ * A shop on the storefront, at `/shop/<shop>` here and at `<shop>.SHOPS_DOMAIN` through proxy.ts. Its look wraps every
  * page under it. The address is read inside the boundary, so the shell is shared by every shop and served at once
  * (docs/storefront.md).
  */

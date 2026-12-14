@@ -37,13 +37,48 @@ const RADIUS: Record<CornerStyle, { card: string; control: string }> = {
   Square: { card: "0", control: "0" },
 };
 
+/** The storefront's page in dark mode (app/globals.css, ".dark .shop-scope"): what a shop's colour must read on. */
+export const DARK_SURFACE = "#121614";
+
+/** `a` moved towards `b` by `t` (0 to 1), as #RRGGBB. */
+function mix(a: string, b: string, t: number): string {
+  const channel = (hex: string, i: number) => parseInt(hex.replace("#", "").slice(i, i + 2), 16);
+  const out = [0, 2, 4].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t));
+  return `#${out.map((c) => c.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+/**
+ * The shop's colour for dark mode: lifted towards white, a tenth at a time, until it reads on the dark page (4.5:1,
+ * as the light colour must on white). A royal green #0E5E45 becomes a mint that links and buttons can wear.
+ */
+export function primaryForDark(primary: string): string {
+  for (let t = 0; t <= 1; t += 0.1) {
+    const lifted = mix(primary, "#FFFFFF", t);
+    if (contrastRatio(lifted, DARK_SURFACE) >= 4.5) return lifted;
+  }
+  return "#FFFFFF";
+}
+
+/**
+ * The shop's look as custom properties. Its colour comes in two: light (`--shop-primary-light`) and lifted for dark
+ * (`--shop-primary-dark-mode`); `--shop-primary` reads `--sf-primary`, which the stylesheet sets to the dark one under
+ * `.dark .shop-scope`, and falls back to the light one anywhere else (the dashboard's look preview). Inline values
+ * outrank the stylesheet, hence the indirection.
+ */
 export function shopThemeStyle(look: ShopLook): CSSProperties {
   const radius = RADIUS[look.corner_style] ?? RADIUS.Rounded;
+  const dark = primaryForDark(look.primary);
   return {
-    "--shop-primary": look.primary,
-    "--shop-on-primary": "#FFFFFF",
-    "--shop-primary-soft": `color-mix(in srgb, ${look.primary} 9%, white)`,
-    "--shop-primary-dark": `color-mix(in srgb, ${look.primary} 82%, black)`,
+    "--shop-primary-light": look.primary,
+    "--shop-primary-dark-mode": dark,
+    "--shop-on-primary-dark-mode": readableOn(dark),
+    "--shop-primary": `var(--sf-primary, ${look.primary})`,
+    "--shop-on-primary": "var(--sf-on-primary, #FFFFFF)",
+    // A tint of the shop's colour on the page, whichever page it is (white in light mode, near black in dark).
+    "--shop-primary-soft": "color-mix(in srgb, var(--shop-primary) 12%, var(--color-white))",
+    "--shop-primary-dark": "color-mix(in srgb, var(--shop-primary) 82%, black)",
+    // Always deep, in both modes: the footer and other bands with white text on them.
+    "--shop-deep": `color-mix(in srgb, ${look.primary} 82%, black)`,
     "--shop-accent": look.accent,
     "--shop-on-accent": readableOn(look.accent),
     "--shop-radius": radius.card,

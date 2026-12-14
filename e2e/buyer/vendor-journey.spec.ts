@@ -235,7 +235,7 @@ test("the seller dresses the shop and a buyer finds it, picks a colour and can o
   await expect(homepage.getByRole("listitem").nth(4)).toContainText("Visit us");
 
   // The buyer's side: the shop in its own colours, the product in its row, the question answered.
-  await page.goto(`/s/${SHOP.slug}`);
+  await page.goto(`/shop/${SHOP.slug}`);
   await expect(page.getByRole("heading", { level: 1, name: SHOP.name })).toBeVisible();
   await expect(page.getByText("Basins for every home").first()).toBeVisible();
   const primary = await page.locator(".shop-scope").first().evaluate((el) => getComputedStyle(el).getPropertyValue("--shop-primary").trim());
@@ -257,7 +257,7 @@ test("the seller dresses the shop and a buyer finds it, picks a colour and can o
 
   // On a phone, nothing scrolls sideways.
   await page.setViewportSize({ width: 393, height: 852 });
-  for (const [name, path] of [["shop", `/s/${SHOP.slug}`], ["product", page.url()]]) {
+  for (const [name, path] of [["shop", `/shop/${SHOP.slug}`], ["product", page.url()]]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/storefront-${name}-393.png`, fullPage: true });
@@ -290,7 +290,7 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   // The buyer, on a phone with no account: two red basins into the cart, then checkout.
   const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   const buyer = await phone.newPage();
-  await buyer.goto(`/s/${SHOP.slug}`);
+  await buyer.goto(`/shop/${SHOP.slug}`);
   await buyer.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
   await buyer.getByRole("button", { name: "Red" }).click();
   await buyer.getByLabel("Quantity").fill("2");
@@ -298,7 +298,10 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   await expect(buyer.getByText("Added to your cart.")).toBeVisible();
   await expect(buyer.getByRole("link", { name: "Cart, 1 item" }).first()).toBeVisible();
   await buyer.getByRole("link", { name: "View cart" }).click();
+  // Buying stays in the shop (D43): its own cart, in its frame.
+  await expect(buyer).toHaveURL(new RegExp(`/shop/${SHOP.slug}/cart$`));
   await expect(buyer.getByRole("heading", { name: SHOP.name })).toBeVisible();
+  await expect(buyer.getByRole("link", { name: "Keep shopping" })).toHaveAttribute("href", `/shop/${SHOP.slug}`);
   expect(await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await buyer.getByRole("link", { name: "Check out" }).click();
 
@@ -316,6 +319,7 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   await buyer.getByRole("button", { name: /^Place order, UGX/ }).click();
 
   await expect(buyer.getByRole("heading", { name: "Thank you, Grace." })).toBeVisible();
+  await expect(buyer).toHaveURL(new RegExp(`/shop/${SHOP.slug}/orders/KZ\\d+\\?placed=1$`));
   const number = new URL(buyer.url()).pathname.split("/").pop()!;
   expect(number).toMatch(/^KZ\d+$/);
   await expect(buyer.getByRole("link", { name: "Cart", exact: true }).first()).toBeVisible(); // the cart emptied
@@ -356,7 +360,7 @@ test("a buyer pays by Mobile Money, the shop cancels, pays what it then owes, an
   // The buyer, on a phone: one basin delivered, paid now by Mobile Money (the sandbox plays the phone).
   const phone = await browser.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   const buyer = await phone.newPage();
-  await buyer.goto(`/s/${SHOP.slug}`);
+  await buyer.goto(`/shop/${SHOP.slug}`);
   await buyer.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
   await buyer.getByRole("button", { name: "Red" }).click();
   await buyer.getByRole("button", { name: "Buy now" }).click();

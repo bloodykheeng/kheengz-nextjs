@@ -39,7 +39,7 @@ test("clicking from the storefront to sign-in, into the dashboard and back raise
   expect(problems).toEqual([]);
 });
 
-test("a dark-mode viewer gets the dark theme before React loads, and the storefront stays light", async ({ page, context, baseURL }) => {
+test("a dark-mode viewer gets the dark theme before React loads, on the dashboard's pages and the storefront (D43)", async ({ page, context, baseURL }) => {
   const host = new URL(baseURL ?? "http://localhost:3000").hostname;
   await context.addCookies([{ name: "kheengz_theme", value: "dark", domain: host, path: "/" }]);
   await page.addInitScript(() => {
@@ -55,6 +55,10 @@ test("a dark-mode viewer gets the dark theme before React loads, and the storefr
   await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
   expect(problems).toEqual([]);
 
+  // One choice for the whole site: the storefront is dark from the first paint too, with no hydration complaint.
   await page.goto("/");
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  expect(await page.evaluate(() => (window as unknown as { darkAtLoad: boolean }).darkAtLoad)).toBe(true);
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(page.getByRole("button", { name: "Use light mode" })).toBeVisible();
+  expect(problems).toEqual([]);
 });

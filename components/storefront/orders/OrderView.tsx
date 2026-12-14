@@ -203,7 +203,7 @@ function Part({ order, part, onChange }: { order: BuyerOrder; part: OrderPart; o
             <input id={`reason-${part.sequence}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className="min-h-11 w-full rounded-(--shop-radius-control) border border-black/15 bg-white px-3" />
             {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
             <div className="flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void cancel()} className="min-h-11 rounded-(--shop-radius-control) bg-red-700 px-4 font-bold text-white disabled:opacity-60">{busy ? "Cancelling..." : "Yes, cancel it"}</button>
+              <button type="button" disabled={busy} onClick={() => void cancel()} className="ink-fixed min-h-11 rounded-(--shop-radius-control) bg-red-700 px-4 font-bold text-white disabled:opacity-60">{busy ? "Cancelling..." : "Yes, cancel it"}</button>
               <button type="button" disabled={busy} onClick={() => setCancelling(false)} className="min-h-11 px-4 font-semibold">Keep it</button>
             </div>
           </div>
@@ -291,7 +291,7 @@ function PayPanel({ order, onChange }: { order: BuyerOrder; onChange: (order: Bu
         <div className="rounded-(--shop-radius-control) bg-amber-50 p-3 text-sm text-amber-900">
           <p className="font-semibold">Test mode: no money moves. Answer for the phone:</p>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-            <button type="button" disabled={busy} onClick={() => void run(() => buyerApi.sandbox(order.number, payment.id, "approve"))} className="min-h-11 rounded-(--shop-radius-control) bg-emerald-700 px-4 font-bold text-white disabled:opacity-60">Approve</button>
+            <button type="button" disabled={busy} onClick={() => void run(() => buyerApi.sandbox(order.number, payment.id, "approve"))} className="ink-fixed min-h-11 rounded-(--shop-radius-control) bg-emerald-700 px-4 font-bold text-white disabled:opacity-60">Approve</button>
             <button type="button" disabled={busy} onClick={() => void run(() => buyerApi.sandbox(order.number, payment.id, "decline"))} className="min-h-11 rounded-(--shop-radius-control) border border-black/20 bg-white px-4 font-bold disabled:opacity-60">Decline</button>
           </div>
         </div>

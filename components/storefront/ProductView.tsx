@@ -9,6 +9,7 @@ import { Price } from "./ProductCard";
 import { ugx } from "@/lib/format";
 import { addToCart, tidyQuantity, type CartLine } from "@/lib/storefront/cart";
 import { categoryPath, sectionPath, whatsAppUrl } from "@/lib/storefront/links";
+import { useStoreHref, useStoreScope } from "@/lib/storefront/scope";
 import type { StoreProduct, StoreVariant } from "@/services/types/storefront";
 
 /** The price for one unit at a quantity: the deepest price break the quantity reaches (D17). */
@@ -29,6 +30,8 @@ const STOCK_STYLE: Record<StoreVariant["stock"]["state"], string> = {
  * A question still goes to the shop on WhatsApp.
  */
 export default function ProductView({ product, url }: { product: StoreProduct; url: string }) {
+  const scope = useStoreScope();
+  const href = useStoreHref();
   const hasOptions = product.options.length > 0;
   const [chosen, setChosen] = useState<string[]>(() => product.variants[0]?.option_values ?? []);
   const [variantId, setVariantId] = useState(product.variants[0]?.id ?? "");
@@ -77,7 +80,7 @@ export default function ProductView({ product, url }: { product: StoreProduct; u
   // Buy now skips the cart: checkout for this one line, the cart left as it was.
   const buyNow = () => {
     const next = line();
-    if (next) router.push(`/checkout?buy=${encodeURIComponent(`${next.variant_id}:${next.quantity}`)}`);
+    if (next) router.push(href(`/checkout?buy=${encodeURIComponent(`${next.variant_id}:${next.quantity}`)}`));
   };
 
   // Which values of an option can still be had with the others as chosen (a red that exists only in 10 L).
@@ -110,7 +113,8 @@ export default function ProductView({ product, url }: { product: StoreProduct; u
 
       <div>
         <p className="text-sm text-black/55">
-          <Link href={categoryPath(product.category.slug)} className="hover:underline">{product.category.path}</Link>
+          {/* Inside a shop the category is said, not linked: its page is the whole marketplace, a door out of the shop. */}
+          {scope.shop ? product.category.path : <Link href={categoryPath(product.category.slug)} className="hover:underline">{product.category.path}</Link>}
         </p>
         <h1 className="shop-heading mt-1 text-2xl font-bold leading-tight sm:text-3xl">{product.name}</h1>
         {variant && <Price price={unitPrice} was={variant.was_price && variant.was_price > unitPrice ? variant.was_price : null} className="mt-3 text-2xl" />}
@@ -203,7 +207,7 @@ export default function ProductView({ product, url }: { product: StoreProduct; u
               </span>
             )}
             <p className="mt-2 min-h-5 text-sm" role="status">
-              {added === "added" && <>Added to your cart. <Link href="/cart" className="font-semibold text-(--shop-primary) underline">View cart</Link></>}
+              {added === "added" && <>Added to your cart. <Link href={href("/cart")} className="font-semibold text-(--shop-primary) underline">View cart</Link></>}
               {added === "full" && <span className="text-red-700">Your cart is full. Check out first, then add more.</span>}
             </p>
             {ask && (

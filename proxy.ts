@@ -12,9 +12,11 @@ import { AUTH_TOKEN_COOKIE, AUTH_PROFILE_COOKIE } from "@/lib/authCookies";
  * - **The sign-in pages** send someone already signed in on to the dashboard.
  * - **Everything else is the storefront**, open to everyone: buyers never sign in. A path that
  *   does not exist gets Next's own 404, never a seller's sign-in page.
- * - **A shop's own address** (`homenest.kheengz.com`, D19) shows that shop: `/`, `/p/...`, `/c/...`
- *   and `/search` are rewritten to the shop's pages under `/s/homenest`, and the long form
- *   `/s/homenest/...` that the app's own links use passes through as it is (lib/storefront/links.ts).
+ * - **A shop's own address** (`homenest.kheengz.com`, D19) shows that shop: `/`, `/p/...`, `/c/...`,
+ *   `/search` and buying (`/cart`, `/checkout`, `/orders`, `/track`) are rewritten to the shop's pages under
+ *   `/shop/homenest`, and the long form
+ *   `/shop/homenest/...` that the app's own links use passes through as it is (lib/storefront/links.ts).
+ * - **The old shop address** `/s/<shop>/...` (until 14 Dec 2026) redirects for good (308) to `/shop/<shop>/...`.
  *
  * The API checks every request again with its own permissions; this only spares people a page
  * they cannot use.
@@ -25,7 +27,8 @@ const AUTH_PAGES = new Set(["/login", "/forgot-password", "/sell"]);
 const SHOPS_DOMAIN = (process.env.NEXT_PUBLIC_SHOPS_DOMAIN || "kheengz.com").toLowerCase();
 // Not shops: the platform's own names under the shops domain (the API's ShopSlug rule refuses them as slugs).
 const NOT_SHOPS = new Set(["www", "api", "app", "admin", "dashboard"]);
-const SHOP_PATHS = /^\/(?:$|p\/|c\/|search(?:$|\/))/;
+// The shop's pages, and buying inside it (cart, checkout, orders, track), so a buyer on its address stays in it.
+const SHOP_PATHS = /^\/(?:$|p\/|c\/|(?:search|cart|checkout|orders|track)(?:$|\/))/;
 
 /** The shop a request's host names, if it is `<shop>.SHOPS_DOMAIN`. */
 function shopFromHost(host: string | null): string | null {
@@ -47,10 +50,17 @@ function readRole(raw: string): string | null {
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  const shop = shopFromHost(req.headers.get("host"));
-  if (shop && !pathname.startsWith(`/s/${shop}`) && SHOP_PATHS.test(pathname)) {
+  // Shops lived at `/s/<shop>` until 14 Dec 2026: links already shared keep working, moved for good.
+  if (pathname.startsWith("/s/")) {
     const url = req.nextUrl.clone();
-    url.pathname = `/s/${shop}${pathname === "/" ? "" : pathname}`;
+    url.pathname = `/shop/${pathname.slice(3)}`;
+    return NextResponse.redirect(url, 308);
+  }
+
+  const shop = shopFromHost(req.headers.get("host"));
+  if (shop && !pathname.startsWith(`/shop/${shop}`) && SHOP_PATHS.test(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/shop/${shop}${pathname === "/" ? "" : pathname}`;
     return NextResponse.rewrite(url);
   }
 

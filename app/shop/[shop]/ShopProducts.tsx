@@ -7,7 +7,7 @@ import { listQuery, type SearchParams } from "@/lib/storefront/query";
 
 /**
  * A page of a shop's products: all of them, one section's, or a search within the shop. Shared by the section and
- * search pages under app/s/[shop].
+ * search pages under app/shop/[shop].
  */
 export default async function ShopProducts({ shop, section, searchParams, withSearch = false }: { shop: string; section?: string; searchParams: SearchParams; withSearch?: boolean }) {
   const query = listQuery(searchParams);

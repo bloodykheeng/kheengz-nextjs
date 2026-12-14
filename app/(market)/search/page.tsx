@@ -31,7 +31,7 @@ async function Results({ searchParams }: Props) {
       <form action="/search" role="search" className="flex max-w-xl gap-2">
         <label className="sr-only" htmlFor="search-q">Search products and shops</label>
         <input id="search-q" name="q" type="search" defaultValue={term} required minLength={2} autoFocus={!term} placeholder="What do you need today?" className="min-h-12 min-w-0 flex-1 rounded-xl border border-(--ink)/15 bg-white px-4 text-base outline-none focus:border-(--brand) focus:ring-2 focus:ring-(--brand-ring)" />
-        <button type="submit" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-(--brand) px-5 text-sm font-semibold text-white hover:bg-(--brand-dark)">
+        <button type="submit" className="ink-fixed inline-flex min-h-12 items-center gap-2 rounded-xl bg-(--brand) px-5 text-sm font-semibold text-white hover:bg-(--brand-dark)">
           <span className="pi pi-search" aria-hidden /> Search
         </button>
       </form>

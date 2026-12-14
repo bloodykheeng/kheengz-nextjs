@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import Logo from "@/components/brand/Logo";
 import CartButton from "./CartButton";
+import StoreThemeToggle from "./StoreThemeToggle";
 import VisitSource from "./VisitSource";
 import { APP_NAME } from "@/lib/brand";
 import { shopThemeStyle } from "@/lib/storefront/theme";
@@ -27,6 +28,7 @@ export default function MarketFrame({ children }: { children: ReactNode }) {
             </Link>
             <Link href="/sell" className="hidden min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-(--brand-ink) hover:bg-(--brand-light) sm:inline-flex">Sell on {APP_NAME}</Link>
             <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-(--brand-ink) hover:bg-(--brand-light)">Sign in</Link>
+            <StoreThemeToggle />
             <CartButton />
           </nav>
         </div>

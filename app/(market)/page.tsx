@@ -31,7 +31,7 @@ export default async function HomePage() {
         <form action="/search" role="search" className="mt-7 flex max-w-xl gap-2">
           <label className="sr-only" htmlFor="hero-search">Search products and shops</label>
           <input id="hero-search" name="q" type="search" required minLength={2} placeholder="What do you need today?" className="min-h-12 min-w-0 flex-1 rounded-xl border border-(--ink)/15 bg-white px-4 text-base outline-none focus:border-(--brand) focus:ring-2 focus:ring-(--brand-ring)" />
-          <button type="submit" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-(--brand) px-5 text-sm font-semibold text-white hover:bg-(--brand-dark)">
+          <button type="submit" className="ink-fixed inline-flex min-h-12 items-center gap-2 rounded-xl bg-(--brand) px-5 text-sm font-semibold text-white hover:bg-(--brand-dark)">
             <span className="pi pi-search" aria-hidden /> Search
           </button>
         </form>
@@ -80,7 +80,7 @@ export default async function HomePage() {
                   {s.look.logo_url ? (
                     <Image src={s.look.logo_url} alt="" width={48} height={48} className="h-12 w-12 rounded-xl object-contain" />
                   ) : (
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl font-bold text-white" style={{ background: s.look.primary }} aria-hidden>{initials(s.name)}</span>
+                    <span className="ink-fixed flex h-12 w-12 items-center justify-center rounded-xl font-bold text-white" style={{ background: s.look.primary }} aria-hidden>{initials(s.name)}</span>
                   )}
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{s.name}</span>
@@ -96,7 +96,7 @@ export default async function HomePage() {
           <div className="rounded-2xl border border-dashed border-(--ink)/20 p-8 text-center">
             <p className="font-semibold">The first shops open soon.</p>
             <p className="mt-1 text-sm text-(--ink)/60">Have a shop? Sell on {APP_NAME} and reach buyers near you.</p>
-            <Link href="/sell" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-(--brand) px-5 text-sm font-semibold text-white">Sell on {APP_NAME}</Link>
+            <Link href="/sell" className="ink-fixed mt-4 inline-flex min-h-11 items-center rounded-xl bg-(--brand) px-5 text-sm font-semibold text-white">Sell on {APP_NAME}</Link>
           </div>
         </section>
       )}

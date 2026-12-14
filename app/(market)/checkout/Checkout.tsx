@@ -10,6 +10,7 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { ugx } from "@/lib/format";
 import { BuyerApiError, buyerApi, currentBuyerToken, setBuyerToken, useBuyerToken } from "@/lib/storefront/buyer";
 import { removeFromCart, useCart } from "@/lib/storefront/cart";
+import { inScope, useStoreHref, useStoreScope } from "@/lib/storefront/scope";
 import { visitSource } from "@/components/storefront/VisitSource";
 import { newUlid } from "@/lib/ulid";
 import type { Gateway } from "@/services/types/money";
@@ -18,10 +19,10 @@ import type { BuyerProfile, CartLineInput, Fulfilment, PaymentMethod, QuoteShop,
 
 const field = "min-h-12 w-full rounded-(--shop-radius-control) border border-black/15 bg-white px-3 text-base outline-none focus:border-(--shop-primary) focus:ring-2 focus:ring-(--shop-primary)/25";
 
-/** `?buy=<variant>:<quantity>` (Buy now) checks out that one line; otherwise the cart. */
+/** `?buy=<variant>:<quantity>` (Buy now) checks out that one line; otherwise the cart, inside a shop only its lines. */
 function useLines(): { lines: CartLineInput[]; fromCart: boolean } {
   const buy = useSearchParams().get("buy");
-  const cart = useCart();
+  const cart = inScope(useCart(), useStoreScope());
   if (buy) {
     const [variant_id, quantity] = buy.split(":");
     if (variant_id && Number(quantity) > 0) return { lines: [{ variant_id, quantity }], fromCart: false };
@@ -31,6 +32,7 @@ function useLines(): { lines: CartLineInput[]; fromCart: boolean } {
 
 export default function Checkout() {
   const hydrated = useHydrated();
+  const href = useStoreHref();
   const token = useBuyerToken();
   const queryClient = useQueryClient();
   const { lines, fromCart } = useLines();
@@ -41,7 +43,7 @@ export default function Checkout() {
     return (
       <div className="mt-6 rounded-(--shop-radius) border border-dashed border-black/20 bg-white p-8 text-center">
         <p className="text-lg font-semibold">Nothing to check out.</p>
-        <Link href="/" className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Start shopping</Link>
+        <Link href={href("/")} className="mt-4 inline-flex min-h-12 items-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary)">Start shopping</Link>
       </div>
     );
   }
@@ -79,6 +81,7 @@ function Step({ number, title, children, muted = false }: { number: number; titl
 
 function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fromCart: boolean; profile: BuyerProfile | null }) {
   const router = useRouter();
+  const href = useStoreHref();
   const last = profile?.addresses[0] ?? null;
   const [checkoutId] = useState(newUlid);
   const [addressId, setAddressId] = useState<string | "new">(last?.id ?? "new");
@@ -164,7 +167,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
       // Card: on to MarzPay's card page, which comes back to the order. Otherwise the order, where the prompt is waited for.
       const card = placed.data.payment?.status === "Pending" ? placed.data.payment.redirect_url : null;
       if (card) window.location.assign(card);
-      else router.replace(`/orders/${placed.data.number}?placed=1`);
+      else router.replace(href(`/orders/${placed.data.number}?placed=1`));
     } catch (e) {
       setError(e instanceof BuyerApiError ? e : new BuyerApiError("Something went wrong. Try again.", 0));
       void quote.refetch();
@@ -206,7 +209,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
           <p className="text-red-700" role="alert">{quote.error instanceof BuyerApiError ? quote.error.message : "We could not price your order. Try again."}</p>
         ) : (
           <div className="space-y-4">
-            {(quote.data?.missing.length ?? 0) > 0 && <p className="rounded-(--shop-radius-control) bg-red-50 p-3 text-sm text-red-800">Some items are no longer on sale. <Link href="/cart" className="font-semibold underline">Remove them in your cart</Link>.</p>}
+            {(quote.data?.missing.length ?? 0) > 0 && <p className="rounded-(--shop-radius-control) bg-red-50 p-3 text-sm text-red-800">Some items are no longer on sale. <Link href={href("/cart")} className="font-semibold underline">Remove them in your cart</Link>.</p>}
             {shops.map((s) => <ShopPart key={s.shop.id} part={s} picked={quote.isFetching ? choices[s.shop.id] : undefined} choose={(f) => choose(s.shop.id, f)} choosePay={(m) => choosePay(s.shop.id, m)} />)}
           </div>
         )}
