@@ -10,6 +10,8 @@ interface ListSearchProps {
   value: string;
   onSearch: (term: string) => void;
   placeholder?: string;
+  /** What is searched, for screen readers and tests ("Search refunds"); the placeholder is not a label. */
+  label?: string;
   className?: string;
 }
 
@@ -26,6 +28,7 @@ export default function ListSearch({
   value,
   onSearch,
   placeholder = "Search…",
+  label = "Search",
   className = "w-52",
 }: ListSearchProps) {
   const [term, setTerm] = useState(value);
@@ -63,6 +66,7 @@ export default function ListSearch({
             submit();
           }}
           placeholder={placeholder}
+          aria-label={label}
           className={`w-full ${className.replace(/\bw-/g, "sm:w-")} rounded-r-none! border-r-0! pr-7 text-sm`}
         />
         {term && (
@@ -83,6 +87,7 @@ export default function ListSearch({
         icon="pi pi-search"
         severity="secondary"
         outlined
+        aria-label="Search"
         className="rounded-l-none!"
       />
     </div>

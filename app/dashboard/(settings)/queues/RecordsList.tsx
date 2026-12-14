@@ -226,11 +226,13 @@ export default function RecordsList({ queueType }: { queueType: "jobs" | "failed
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={`Search ${queueType === "jobs" ? "jobs" : "failed jobs"}…`}
+            aria-label={`Search ${queueType === "jobs" ? "jobs" : "failed jobs"}`}
             className="w-52 rounded-r-none! border-r-0! pr-7 text-sm"
           />
           {searchInput && (
             <button
               type="button"
+              aria-label="Clear search"
               onClick={() => {
                 setSearchInput("");
                 pushParams({ search: "", page: DEFAULT_PAGE });
@@ -244,6 +246,7 @@ export default function RecordsList({ queueType }: { queueType: "jobs" | "failed
           icon="pi pi-search"
           severity="secondary"
           outlined
+          aria-label="Search"
           className="rounded-l-none!"
         />
       </form>

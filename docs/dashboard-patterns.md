@@ -372,7 +372,12 @@ Proved for categories by [e2e/admin/categories.spec.ts](../e2e/admin/categories.
   the rest.
 - Tabs between **different lists** (Queues: jobs, failed jobs; a shop's Money: ledger, payouts) are not filters;
   the first tab may be the bare address.
-- **Every list has a search**, on the server, in the address (`?search=`), Notifications included.
+- **Every list has a search**, on the server, in the address (`?search=`), Notifications included. Audited on
+  14 Dec 2026: Refunds and a shop's Money (ledger lines, payouts) had none and now do; Queues and the audit trail
+  had one with no label (a screen reader heard "edit text", and the audit missed them). A new list uses
+  `components/dashboard/tables/ListSearch` (submit on Enter or the button, a clear ×, safe inside a form) and gives
+  it a `label` ("Search refunds"). On the API a search is a model scope (`scopeSearch`) built with
+  `App\Support\Like`, so typed text is never a pattern: `%` finds a `%`, not every row.
 - **A long list in one cell** folds: `ExpandableList` shows the first four as chips and `+9 more`, which opens the
   rest in place (`aria-expanded`) and folds back with Show less (Attributes' choices).
 - **One way at a time.** Where a value can come from two places (a photo uploaded or linked), the form asks which

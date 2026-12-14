@@ -22,6 +22,7 @@ import { Card, Field, PageHeader, StatCard, StatusTag, SwitchRow } from "@/compo
 import { useBreadcrumbTitle } from "@/contexts/BreadcrumbContext";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { useListParams, DEFAULT_PAGE } from "@/hooks/useListParams";
+import ListSearch from "@/components/dashboard/tables/ListSearch";
 import { useResetOnOpen } from "@/hooks/useResetOnOpen";
 import { APP_NAME } from "@/lib/brand";
 import { dateTime, ugx } from "@/lib/format";
@@ -315,26 +316,37 @@ function PaymentMethods({ money: m }: { money: Money }) {
   );
 }
 
-/** Every ledger line, or the payouts, paged, in the URL. */
+/**
+ * Every ledger line, or the payouts, paged and searched, in the URL. Switching between them clears the search: a
+ * ledger line is found by its note or order, a payout by its reference or account.
+ */
 function Lines({ shopId }: { shopId: string }) {
-  const { page, pageSize, first, getParam, pushParams } = useListParams();
+  const { page, pageSize, search, first, getParam, pushParams, setFilters } = useListParams();
   const view = getParam("view");
   const list = {
     shopId,
     page,
     pageSize,
-    header: <SelectButton value={view} options={VIEWS} onChange={(e) => pushParams({ view: (e.value as string | null) ?? view, page: DEFAULT_PAGE })} allowEmpty={false} />,
+    search,
+    header: (
+      <div className="flex flex-wrap items-center gap-2">
+        <ListSearch key={view} value={search} onSearch={(s) => setFilters({ search: s })}
+          placeholder={view === "payouts" ? "Payout or account" : "Note or order number"} label={view === "payouts" ? "Search payouts" : "Search the ledger"} />
+        <SelectButton value={view} options={VIEWS} onChange={(e) => pushParams({ view: (e.value as string | null) ?? view, search: "", page: DEFAULT_PAGE })} allowEmpty={false} />
+      </div>
+    ),
     paging: (total: number) => ({ total, rows: pageSize, first, onPageChange: (e: DataTablePageEvent) => pushParams({ page: (e.page ?? 0) + 1, pageSize: e.rows }) }),
   };
   return view === "payouts" ? <PayoutLines {...list} /> : <LedgerLines {...list} />;
 }
 
-type ListProps = { shopId: string; page: number; pageSize: number; header: React.ReactNode; paging: (total: number) => { total: number; rows: number; first: number; onPageChange: (e: DataTablePageEvent) => void } };
+type ListProps = { shopId: string; page: number; pageSize: number; search: string; header: React.ReactNode; paging: (total: number) => { total: number; rows: number; first: number; onPageChange: (e: DataTablePageEvent) => void } };
 
-function LedgerLines({ shopId, page, pageSize, header, paging }: ListProps) {
+function LedgerLines({ shopId, page, pageSize, search, header, paging }: ListProps) {
+  const filters = { "filter[search]": search || undefined };
   const lines = useQuery({
-    queryKey: ["shop-lines", shopId, "ledger", page, pageSize],
-    queryFn: () => getShopLedger(shopId, { page, per_page: pageSize }),
+    queryKey: ["shop-lines", shopId, "ledger", page, pageSize, search],
+    queryFn: () => getShopLedger(shopId, { ...filters, page, per_page: pageSize }),
     placeholderData: (previous) => previous,
   });
   const columns = [
@@ -349,15 +361,16 @@ function LedgerLines({ shopId, page, pageSize, header, paging }: ListProps) {
   ];
   return (
     <PrimeReactDataTable<LedgerEntry> data={lines.data?.data ?? []} columns={columns} loading={lines.isPending || lines.isPlaceholderData}
-      emptyMessage="No money has moved yet. Each sale, fee and payout shows here." headerContent={header} pagination={paging(lines.data?.meta.total ?? 0)}
-      fileName={`${APP_NAME} ledger`} exportAll={{ fetchPage: (p: number, pp: number) => getShopLedger(shopId, { page: p, per_page: pp }), columns: exportColumns }} />
+      emptyMessage={search ? "No lines match." : "No money has moved yet. Each sale, fee and payout shows here."} headerContent={header} pagination={paging(lines.data?.meta.total ?? 0)}
+      fileName={`${APP_NAME} ledger`} exportAll={{ fetchPage: (p: number, pp: number) => getShopLedger(shopId, { ...filters, page: p, per_page: pp }), columns: exportColumns }} />
   );
 }
 
-function PayoutLines({ shopId, page, pageSize, header, paging }: ListProps) {
+function PayoutLines({ shopId, page, pageSize, search, header, paging }: ListProps) {
+  const filters = { "filter[search]": search || undefined };
   const payouts = useQuery({
-    queryKey: ["shop-lines", shopId, "payouts", page, pageSize],
-    queryFn: () => getShopPayouts(shopId, { page, per_page: pageSize }),
+    queryKey: ["shop-lines", shopId, "payouts", page, pageSize, search],
+    queryFn: () => getShopPayouts(shopId, { ...filters, page, per_page: pageSize }),
     placeholderData: (previous) => previous,
   });
   const columns = [
@@ -374,7 +387,7 @@ function PayoutLines({ shopId, page, pageSize, header, paging }: ListProps) {
   ];
   return (
     <PrimeReactDataTable<Payout> data={payouts.data?.data ?? []} columns={columns} loading={payouts.isPending || payouts.isPlaceholderData}
-      emptyMessage="No payouts yet." headerContent={header} pagination={paging(payouts.data?.meta.total ?? 0)}
-      fileName={`${APP_NAME} payouts`} exportAll={{ fetchPage: (p: number, pp: number) => getShopPayouts(shopId, { page: p, per_page: pp }), columns: exportColumns }} />
+      emptyMessage={search ? "No payouts match." : "No payouts yet."} headerContent={header} pagination={paging(payouts.data?.meta.total ?? 0)}
+      fileName={`${APP_NAME} payouts`} exportAll={{ fetchPage: (p: number, pp: number) => getShopPayouts(shopId, { ...filters, page: p, per_page: pp }), columns: exportColumns }} />
   );
 }

@@ -312,11 +312,13 @@ export default function RecordsList() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search descriptions…"
+            aria-label="Search the audit trail"
             className="w-56 rounded-r-none! border-r-0! pr-7 text-sm"
           />
           {searchInput && (
             <button
               type="button"
+              aria-label="Clear search"
               onClick={() => {
                 setSearchInput("");
                 pushParams({ search: "", page: DEFAULT_PAGE });
@@ -330,6 +332,7 @@ export default function RecordsList() {
           icon="pi pi-search"
           severity="secondary"
           outlined
+          aria-label="Search"
           className="rounded-l-none!"
         />
       </form>
