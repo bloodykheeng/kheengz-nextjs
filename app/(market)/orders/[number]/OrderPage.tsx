@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import OrderView from "@/components/storefront/orders/OrderView";
 import { useHydrated } from "@/hooks/useHydrated";
 import { ugandanLocal } from "@/lib/phone";
-import { BuyerApiError, buyerApi, useBuyerToken } from "@/lib/storefront/buyer";
+import { BuyerApiError, buyerApi, placedHere, useBuyerToken } from "@/lib/storefront/buyer";
 import { useStoreHref } from "@/lib/storefront/scope";
 
 /**
@@ -20,10 +20,12 @@ export default function OrderPage() {
   const placed = useSearchParams().get("placed") === "1";
   const hydrated = useHydrated();
   const href = useStoreHref();
-  const token = useBuyerToken();
+  const buyerToken = useBuyerToken();
+  // The phone's code (D40), or the key this browser kept when it placed this order without one (D47).
+  const token = hydrated && (!!buyerToken || placedHere().some((o) => o.number === number));
   const queryClient = useQueryClient();
   const order = useQuery({
-    queryKey: ["buyer-order", number, token],
+    queryKey: ["buyer-order", number, buyerToken],
     queryFn: () => buyerApi.show(number),
     enabled: !!token,
     retry: false,

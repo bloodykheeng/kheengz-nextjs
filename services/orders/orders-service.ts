@@ -1,7 +1,7 @@
 import axiosAPI from "../axiosApi";
 import { cleanParams } from "../types/api";
 import type { Paginated } from "../types/kheengz";
-import type { DeliveryArea, DeliveryAreaDetail, DeliveryAreaRequest, Rider, ShopDelivery, ShopDeliveryArea, ShopOrder, ShopOrderStatus } from "../types/orders";
+import type { DeliveryArea, DeliveryAreaDetail, DeliveryAreaRequest, RecordedSalePayload, Rider, SaleProduct, ShopDelivery, ShopDeliveryArea, ShopOrder, ShopOrderStatus } from "../types/orders";
 
 /**
  * Orders in the dashboard: shop orders and moving them on, riders, a shop's delivery terms, the Admin's places and place requests.
@@ -163,5 +163,17 @@ export async function addRequestedDeliveryArea(id: string, payload: { delivery_a
 
 export async function declineDeliveryAreaRequest(id: string, answer: string) {
   const { data } = await axiosAPI.post<Saved<DeliveryAreaRequest>>(`/v1/delivery-area-requests/${id}/decline`, { answer });
+  return data;
+}
+
+/** What a shop can sell, searched by name, SKU or barcode (Phase 1 step 7). */
+export async function getSaleProducts(shopId: string, search: string, page = 1) {
+  const { data } = await axiosAPI.get<Paginated<SaleProduct>>(`/v1/shops/${shopId}/sale-products`, { params: cleanParams({ search: search.trim() || undefined, page, per_page: 20 }) });
+  return data;
+}
+
+/** A sale the shop records itself (D49); the id is made here, so sending twice records it once. */
+export async function recordSale(shopId: string, payload: RecordedSalePayload) {
+  const { data } = await axiosAPI.post<{ message: string; data: ShopOrder }>(`/v1/shops/${shopId}/recorded-orders`, payload);
   return data;
 }

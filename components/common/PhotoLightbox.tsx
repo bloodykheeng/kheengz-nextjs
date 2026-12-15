@@ -26,6 +26,7 @@ export function PhotoLightbox({ photos, start = 0, onClose }: { photos: Lightbox
   const gesture = useRef<{ startX: number; startY: number; panX: number; panY: number; pinch: number; zoom: number; moved: boolean } | null>(null);
   const lastTap = useRef(0);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDialogElement>(null);
   const photo = photos[index];
 
   const reset = () => {
@@ -46,16 +47,20 @@ export function PhotoLightbox({ photos, start = 0, onClose }: { photos: Lightbox
   useEffect(() => {
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // A native modal dialog sits in the browser's top layer: above every header, sidebar and PrimeReact overlay with no
+    // z-index to guess, the page behind made inert, and Esc closing it (the cancel event below).
+    const dialog = box.current;
+    if (dialog && !dialog.open) dialog.showModal();
     closeButton.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight" && photos.length > 1) go(1);
+      if (e.key === "ArrowRight" && photos.length > 1) go(1);
       else if (e.key === "ArrowLeft" && photos.length > 1) go(-1);
       else if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(MAX_ZOOM, z * STEP));
       else if (e.key === "-") setZoom((z) => (z / STEP <= 1.05 ? 1 : z / STEP));
     };
     window.addEventListener("keydown", onKey);
     return () => {
+      if (dialog?.open) dialog.close();
       document.body.style.overflow = before;
       window.removeEventListener("keydown", onKey);
     };
@@ -106,7 +111,15 @@ export function PhotoLightbox({ photos, start = 0, onClose }: { photos: Lightbox
   const round = "inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-40";
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={photo.alt ? `Photo: ${photo.alt}` : "Photo"} className="fixed inset-0 z-[2000] flex select-none flex-col bg-black text-white">
+    <dialog
+      ref={box}
+      aria-label={photo.alt ? `Photo: ${photo.alt}` : "Photo"}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="m-0 h-dvh max-h-none w-dvw max-w-none select-none border-0 bg-black p-0 text-white backdrop:bg-black open:flex open:flex-col"
+    >
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-3">
         <span className="rounded-full bg-black/55 px-3 py-1 text-sm font-semibold" aria-live="polite">{photos.length > 1 ? `${index + 1} of ${photos.length}` : ""}</span>
         <div className="flex gap-2">
@@ -142,7 +155,7 @@ export function PhotoLightbox({ photos, start = 0, onClose }: { photos: Lightbox
         </>
       )}
       {zoom === 1 && <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-xs text-white/75">Double-click, pinch or scroll to zoom</p>}
-    </div>,
+    </dialog>,
     document.body,
   );
 }

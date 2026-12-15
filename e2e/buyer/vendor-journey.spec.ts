@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { freshNin, smsCodeFor, verificationCodeFor } from "../helpers/laravel";
+import { freshNin, verificationCodeFor } from "../helpers/laravel";
 import { solidPng } from "../helpers/png";
 
 /**
@@ -306,11 +306,8 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   expect(await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await buyer.getByRole("link", { name: "Check out" }).click();
 
-  await buyer.getByLabel("Your phone number").fill(BUYER.phone);
-  await buyer.getByRole("button", { name: "Send code" }).click();
-  await expect(buyer.getByLabel(/^Enter the code we sent to/)).toBeVisible(); // sent: the API has logged it
-  await buyer.getByLabel(/^Enter the code we sent to/).fill(smsCodeFor(`256${BUYER.phone.slice(1)}`));
-  await buyer.getByRole("button", { name: "Confirm", exact: true }).click();
+  // No account and no code to buy (D47): the phone is typed.
+  await buyer.getByLabel(/^Phone number/).fill(BUYER.phone);
   await chooseNtinda(buyer);
   await buyer.getByLabel(/^Street, building or landmark/).fill("Plot 4, Ntinda Road, blue gate");
   await expect(buyer.getByRole("radio", { name: /Deliver to me/ })).toBeChecked();
@@ -365,11 +362,7 @@ test("a buyer pays by Mobile Money, the shop cancels, pays what it then owes, an
   await buyer.getByRole("link", { name: new RegExp(PRODUCT) }).first().click();
   await buyer.getByRole("button", { name: "Red" }).click();
   await buyer.getByRole("button", { name: "Buy now" }).click();
-  await buyer.getByLabel("Your phone number").fill(PAYER.phone);
-  await buyer.getByRole("button", { name: "Send code" }).click();
-  await expect(buyer.getByLabel(/^Enter the code we sent to/)).toBeVisible();
-  await buyer.getByLabel(/^Enter the code we sent to/).fill(smsCodeFor(`256${PAYER.phone.slice(1)}`));
-  await buyer.getByRole("button", { name: "Confirm", exact: true }).click();
+  await buyer.getByLabel(/^Phone number/).fill(PAYER.phone);
   await chooseNtinda(buyer);
   await buyer.getByLabel(/^Street, building or landmark/).fill("Plot 4, Ntinda Road, blue gate");
   await buyer.getByRole("radio", { name: /Pay now by Mobile Money/ }).check();

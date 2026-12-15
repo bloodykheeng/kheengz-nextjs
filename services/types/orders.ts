@@ -329,3 +329,42 @@ export interface ShopOrder {
   created_at: string;
   updated_at: string;
 }
+
+/** A product the shop can sell, to record a sale (kheengz-laravel SaleProductResource; the phone app keeps the same). */
+export interface SaleVariant {
+  id: string;
+  label: string;
+  price: number;
+  price_breaks: { min_quantity: string; unit_price: number }[];
+  unit: { name: string; plural: string; allows_decimals: boolean };
+  track_stock: boolean;
+  /** Available now (null when stock is not counted); Kheengz checks again when the sale is recorded. */
+  free: string | null;
+  sku: string | null;
+}
+
+export interface SaleProduct {
+  id: string;
+  shop_id: string;
+  name: string;
+  photo_url: string | null;
+  variants: SaleVariant[];
+}
+
+/** The ways a sale the shop records is paid (D49). */
+export type RecordedPayment = Extract<PaymentMethod, "Pay on delivery" | "Cash" | "Mobile Money to the shop">;
+
+/** A sale the shop records itself: a walk-in, a phone call or WhatsApp (POST shops/{shop}/recorded-orders). */
+export interface RecordedSalePayload {
+  id: string;
+  channel: Exclude<OrderChannel, "Marketplace">;
+  name?: string | null;
+  phone?: string | null;
+  fulfilment?: Fulfilment | null;
+  payment_method: RecordedPayment;
+  delivery_fee?: number | null;
+  street?: string | null;
+  directions?: string | null;
+  note?: string | null;
+  lines: { variant_id: string; quantity: string; unit_price?: number | null }[];
+}

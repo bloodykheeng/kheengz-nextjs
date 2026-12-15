@@ -7,7 +7,7 @@ import { StatusPill } from "@/components/storefront/orders/OrderView";
 import PhoneConfirm from "@/components/storefront/orders/PhoneConfirm";
 import { useHydrated } from "@/hooks/useHydrated";
 import { dateTime, ugx } from "@/lib/format";
-import { BuyerApiError, buyerApi, currentBuyerToken, setBuyerToken, useBuyerToken } from "@/lib/storefront/buyer";
+import { BuyerApiError, buyerApi, currentBuyerToken, placedHere, setBuyerToken, useBuyerToken } from "@/lib/storefront/buyer";
 import { useStoreHref } from "@/lib/storefront/scope";
 
 /** The orders of the phone this browser confirmed, newest first, five at a time. Another phone confirms first. */
@@ -22,10 +22,29 @@ export default function MyOrders() {
   if (!hydrated) return <div className="mt-6 h-40 animate-pulse rounded-(--shop-radius) bg-black/5" aria-busy="true" />;
 
   if (!token) {
+    // Orders placed in this browser open with the key it kept (D47); every order of a number needs its code.
+    const here = placedHere();
     return (
-      <div className="mt-6 space-y-4 rounded-(--shop-radius) border border-black/10 bg-white p-4 sm:p-5">
-        <p className="text-black/70">See every order you placed with your phone number. Or <Link href={href("/track")} className="font-semibold text-(--shop-primary) underline">track one order</Link> with its number.</p>
-        <PhoneConfirm onConfirmed={(buyer) => queryClient.setQueryData(["buyer", currentBuyerToken()], buyer)} />
+      <div className="mt-6 space-y-4">
+        {here.length > 0 && (
+          <section className="space-y-3" aria-labelledby="placed-here">
+            <h2 id="placed-here" className="font-bold">Placed on this phone</h2>
+            <ul className="space-y-2">
+              {here.map((o) => (
+                <li key={o.number}>
+                  <Link href={href(`/orders/${o.number}`)} className="flex items-center justify-between gap-3 rounded-(--shop-radius) border border-black/10 bg-white p-4 hover:border-(--shop-primary)">
+                    <span className="font-mono font-bold">{o.number}</span>
+                    <span className="text-sm text-black/55">{dateTime(o.placed_at)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className="space-y-4 rounded-(--shop-radius) border border-black/10 bg-white p-4 sm:p-5">
+          <p className="text-black/70">See every order you placed with your phone number, from any phone: we send a code to prove it is yours. Or <Link href={href("/track")} className="font-semibold text-(--shop-primary) underline">track one order</Link> with its number.</p>
+          <PhoneConfirm onConfirmed={(buyer) => queryClient.setQueryData(["buyer", currentBuyerToken()], buyer)} />
+        </div>
       </div>
     );
   }

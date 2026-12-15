@@ -155,7 +155,7 @@ function Part({ order, part, onChange }: { order: BuyerOrder; part: OrderPart; o
           </p>
         )}
         {part.collect_from && (
-          <div className="rounded-(--shop-radius-control) bg-black/[.03] p-3 text-sm">
+          <div className="rounded-(--shop-radius-control) bg-black/3 p-3 text-sm">
             <p className="font-semibold">Collect from {part.collect_from.name}</p>
             <p>{part.collect_from.address}, {part.collect_from.area}</p>
             {part.collect_from.opening_hours && <p className="text-black/60">{part.collect_from.opening_hours}</p>}

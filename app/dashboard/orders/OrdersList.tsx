@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { SelectButton } from "primereact/selectbutton";
 import type { DataTablePageEvent, DataTableSortEvent } from "primereact/datatable";
 import { useQuery } from "@tanstack/react-query";
@@ -99,7 +100,7 @@ export default function OrdersList() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Orders" subtitle={everyShop ? "Every shop's orders. Shops move them on; you can cancel one when a shop cannot be reached." : "Confirm each order within 24 hours, or it is cancelled and the buyer told."} />
+      <PageHeader title="Orders" actions={!everyShop && can("run shops") ? <Link href="/dashboard/orders/record" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-(--brand) px-4 text-sm font-semibold text-white hover:opacity-90"><span className="pi pi-plus text-xs" aria-hidden /> Record a sale</Link> : undefined} subtitle={everyShop ? "Every shop's orders. Shops move them on; you can cancel one when a shop cannot be reached." : "Confirm each order within 24 hours, or it is cancelled and the buyer told."} />
       <PrimeReactDataTable<ShopOrder>
         data={rows}
         columns={columns}

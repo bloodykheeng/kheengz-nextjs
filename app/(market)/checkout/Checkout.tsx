@@ -4,11 +4,11 @@ import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import PhoneConfirm from "@/components/storefront/orders/PhoneConfirm";
+import { useQuery } from "@tanstack/react-query";
 import { useHydrated } from "@/hooks/useHydrated";
 import { ugx } from "@/lib/format";
-import { BuyerApiError, buyerApi, currentBuyerToken, setBuyerToken, useBuyerToken } from "@/lib/storefront/buyer";
+import { isValidPhone, toPhoneDigits } from "@/lib/phone";
+import { BuyerApiError, buyerApi, rememberOrder, setBuyerToken, useBuyerToken } from "@/lib/storefront/buyer";
 import { removeFromCart, useCart } from "@/lib/storefront/cart";
 import { inScope, useStoreHref, useStoreScope } from "@/lib/storefront/scope";
 import { visitSource } from "@/components/storefront/VisitSource";
@@ -34,7 +34,6 @@ export default function Checkout() {
   const hydrated = useHydrated();
   const href = useStoreHref();
   const token = useBuyerToken();
-  const queryClient = useQueryClient();
   const { lines, fromCart } = useLines();
   const me = useQuery({ queryKey: ["buyer", token], queryFn: buyerApi.me, enabled: !!token, retry: false });
 
@@ -50,18 +49,6 @@ export default function Checkout() {
 
   return (
     <div className="mt-6 space-y-5">
-      <Step number={1} title="Your phone">
-        {token && me.data ? (
-          <p className="flex flex-wrap items-center justify-between gap-2">
-            <span><span className="pi pi-check-circle mr-2 text-emerald-700" aria-hidden />{me.data.phone}</span>
-            <button type="button" onClick={() => setBuyerToken(null)} className="min-h-11 text-sm font-semibold text-(--shop-primary) hover:underline">Use another number</button>
-          </p>
-        ) : token && me.isPending ? (
-          <p className="text-black/60">Checking...</p>
-        ) : (
-          <PhoneConfirm onConfirmed={(buyer) => queryClient.setQueryData(["buyer", currentBuyerToken()], buyer)} />
-        )}
-      </Step>
       <CheckoutForm lines={lines} fromCart={fromCart} profile={token ? me.data ?? null : null} />
     </div>
   );
@@ -92,6 +79,9 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   const [name, setName] = useState(profile?.name ?? "");
   const [email, setEmail] = useState(profile?.email ?? "");
   const [note, setNote] = useState("");
+  // No code to buy (D47): the phone is typed, unless this browser confirmed one before (D40) and keeps using it.
+  const [phone, setPhone] = useState("");
+  const phoneOk = !!profile || isValidPhone(toPhoneDigits(phone));
   const [choices, setChoices] = useState<Record<string, ShopChoice>>({});
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<BuyerApiError | null>(null);
@@ -129,7 +119,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
   const onlineMethod = shops.find((s) => s.payment_method !== "Pay on delivery")?.payment_method ?? null;
   const wallet = gateway && payOnline?.gateways.includes(gateway) ? gateway : payOnline?.gateways[0] ?? null;
   const payReady = onlineMethod !== "Mobile Money" || !!wallet;
-  const ready = !!profile && !!quote.data?.can_place && payReady && name.trim().length >= 2 && (!delivering || street.trim().length > 0) && !quote.isFetching;
+  const ready = phoneOk && !!quote.data?.can_place && payReady && name.trim().length >= 2 && (!delivering || street.trim().length > 0) && !quote.isFetching;
 
   const choose = (shopId: string, fulfilment: Fulfilment) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], fulfilment } }));
   const choosePay = (shopId: string, method: MarketplacePaymentMethod) => setChoices((c) => ({ ...c, [shopId]: { ...c[shopId], payment_method: method } }));
@@ -151,6 +141,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
       const placed = await buyerApi.place({
         checkout_id: checkoutId,
         name: name.trim(),
+        phone: profile ? null : toPhoneDigits(phone),
         email: email.trim() || null,
         delivery_area_id: delivering ? areaId : null,
         street: delivering ? street.trim() : null,
@@ -163,6 +154,8 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
         gateway: onlineMethod === "Mobile Money" ? wallet : null,
         pay_phone: onlineMethod === "Mobile Money" ? payPhone.trim() || null : null,
       });
+      // This browser keeps the order's key, so the order page opens without a code (D47).
+      rememberOrder(placed.data.number, checkoutId);
       if (fromCart) removeFromCart(lines.map((l) => l.variant_id));
       // Card: on to MarzPay's card page, which comes back to the order. Otherwise the order, where the prompt is waited for.
       const card = placed.data.payment?.status === "Pending" ? placed.data.payment.redirect_url : null;
@@ -177,7 +170,25 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
 
   return (
     <>
-      <Step number={2} title="Where to?" muted={!profile}>
+      <Step number={1} title="Your phone">
+        {profile ? (
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            <span><span className="pi pi-check-circle mr-2 text-emerald-700" aria-hidden />{profile.phone}</span>
+            <button type="button" onClick={() => setBuyerToken(null)} className="min-h-11 text-sm font-semibold text-(--shop-primary) hover:underline">Use another number</button>
+          </p>
+        ) : (
+          <label className="block text-sm font-semibold">Phone number <span className="text-red-700">*</span>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20} placeholder="Enter your phone number"
+              className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("phone") || (phone.trim() !== "" && !phoneOk)} />
+            <span className="mt-1 block font-normal text-black/60">The rider calls it, and the order number comes by SMS. No account, no code.</span>
+          </label>
+        )}
+        {(error?.field("phone") || (phone.trim() !== "" && !phoneOk)) && (
+          <p className="mt-1 text-sm text-red-700">{error?.field("phone") ?? "Enter your whole phone number: 10 digits starting with 07, or with the country code."}</p>
+        )}
+      </Step>
+
+      <Step number={2} title="Where to?">
         {profile && profile.addresses.length > 0 && (
           <fieldset className="mb-4 space-y-2">
             <legend className="sr-only">Your addresses</legend>
@@ -227,8 +238,8 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
               )}
               <label className="block text-sm font-semibold">Mobile Money number to prompt
                 <input value={payPhone} onChange={(e) => setPayPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20}
-                  placeholder={profile?.phone ?? "Enter your phone number"} className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("phone")} />
-                <span className="mt-1 block font-normal text-black/60">Leave it empty to use {profile?.phone ?? "your number"}.</span>
+                  placeholder={profile?.phone ?? (phone || "Enter your phone number")} className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("phone")} />
+                <span className="mt-1 block font-normal text-black/60">Leave it empty to use {profile?.phone ?? (phone || "your number")}.</span>
               </label>
             </div>
           ) : (
@@ -238,7 +249,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
         </Step>
       )}
 
-      <Step number={payOnline && payOnline.total > 0 ? 5 : 4} title="Your details" muted={!profile}>
+      <Step number={payOnline && payOnline.total > 0 ? 5 : 4} title="Your details">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold">Your name <span className="text-red-700">*</span>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="name" className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("name")} />
@@ -264,8 +275,8 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
           className="mt-3 flex min-h-12 w-full items-center justify-center rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary) hover:bg-(--shop-primary-dark) disabled:bg-black/10 disabled:text-black/45">
           {placing ? "Placing your order..." : payOnline && payOnline.total > 0 ? `Place order and pay ${ugx(payOnline.total)}` : `Place order${quote.data ? `, ${ugx(quote.data.total)}` : ""}`}
         </button>
-        {!profile && <p className="mt-2 text-center text-sm text-black/60">Confirm your phone first.</p>}
-        {profile && !ready && !placing && quote.data && !quote.data.can_place && <p className="mt-2 text-center text-sm text-black/60">Fix the notes above to go on.</p>}
+        {!phoneOk && <p className="mt-2 text-center text-sm text-black/60">Enter your phone number first.</p>}
+        {phoneOk && !ready && !placing && quote.data && !quote.data.can_place && <p className="mt-2 text-center text-sm text-black/60">Fix the notes above to go on.</p>}
         <p className="mt-2 text-center text-xs text-black/55">
           {payOnline && payOnline.total > 0
             ? onlineMethod === "Card" ? "You pay on the card page next. An order not paid within an hour is cancelled." : "Your phone gets a prompt to approve next. An order not paid within an hour is cancelled."
