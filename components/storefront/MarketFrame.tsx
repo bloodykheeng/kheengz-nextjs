@@ -20,7 +20,7 @@ export default function MarketFrame({ children }: { children: ReactNode }) {
           <Logo className="shrink-0" />
           <form action="/search" role="search" className="ml-auto hidden w-full max-w-md md:block">
             <label className="sr-only" htmlFor="market-search">Search products and shops</label>
-            <input id="market-search" name="q" type="search" minLength={2} placeholder="Search basins, phones, shops..." className="min-h-11 w-full rounded-xl border border-(--ink)/15 bg-white px-4 text-sm outline-none focus:border-(--brand) focus:ring-2 focus:ring-(--brand-ring)" />
+            <input id="market-search" name="q" type="search" minLength={2} placeholder="Search products and shops" className="min-h-11 w-full rounded-xl border border-(--ink)/15 bg-white px-4 text-sm outline-none focus:border-(--brand) focus:ring-2 focus:ring-(--brand-ring)" />
           </form>
           <nav className="ml-auto flex items-center gap-1 md:ml-2">
             <Link href="/search" className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-(--ink)/70 hover:bg-(--brand-light) md:hidden" aria-label="Search">

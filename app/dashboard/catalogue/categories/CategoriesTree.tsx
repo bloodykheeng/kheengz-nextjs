@@ -18,7 +18,7 @@ import { useResetWhen } from "@/hooks/useResetOnOpen";
 import { APP_NAME } from "@/lib/brand";
 import { plural } from "@/lib/plural";
 import { deleteCategory, getCategories, getCategory, moveCategory, updateCategory } from "@/services/catalogue/catalogue-service";
-import { LIMITS, type Category } from "@/services/types/catalogue";
+import type { Category } from "@/services/types/catalogue";
 
 /**
  * The marketplace's category tree (D32), kept by the Admin, opened one level at a time (D42): the page
@@ -63,7 +63,7 @@ export default function CategoriesTree() {
   });
 
   const open = (c: Category) => pushParams({ in: c.id, search: "", page: DEFAULT_PAGE });
-  const canHold = (c: Category) => c.depth < LIMITS.categoryDepth;
+  const canHold = (c: Category) => c.can_hold_more;
   const here = inId ? current.data ?? null : null;
 
   const askDelete = (c: Category) => {
@@ -157,7 +157,7 @@ export default function CategoriesTree() {
         fileName={`${APP_NAME} categories`}
         headerContent={
           <form onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchInput.trim() }); }} className="flex" role="search">
-            <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search every level, like basins" aria-label="Search categories" className="w-64 rounded-r-none! text-sm" />
+            <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search categories" aria-label="Search categories" className="w-64 rounded-r-none! text-sm" />
             <Button type="submit" icon="pi pi-search" severity="secondary" outlined className="rounded-l-none!" aria-label="Search" />
           </form>
         }

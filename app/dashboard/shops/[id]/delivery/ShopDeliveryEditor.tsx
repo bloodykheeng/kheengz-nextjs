@@ -277,7 +277,7 @@ function TermsDialog({ shopId, editing, onHide, onSaved }: { shopId: string; edi
                 <InputNumber value={form.fee} onValueChange={(e) => set({ fee: e.value ?? null })} prefix="UGX " min={0} max={1000000} className="w-full" inputClassName="w-full" />
               </Field>
               <Field label="Usual time" required>
-                <InputText value={form.usual_time} onChange={(e) => set({ usual_time: e.target.value })} maxLength={40} className="w-full" placeholder="Same day" />
+                <InputText value={form.usual_time} onChange={(e) => set({ usual_time: e.target.value })} maxLength={40} className="w-full" placeholder="Enter how long delivery takes" />
               </Field>
             </div>
             <SwitchRow label="Pay on delivery" hint="The buyer may pay your rider." checked={form.allows_pay_on_delivery} onChange={(on) => set({ allows_pay_on_delivery: on, pay_on_delivery_up_to: on ? form.pay_on_delivery_up_to : null })} />

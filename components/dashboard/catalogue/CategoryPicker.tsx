@@ -45,7 +45,7 @@ export default function CategoryPicker({
       value={selected}
       onChange={(option) => onChange(option?.value ?? null, (option?.data as Category | undefined) ?? null)}
       placeholder={placeholder}
-      searchPlaceholder="Type to search, like basins"
+      searchPlaceholder="Search categories"
       loading={!!value && !label && known.isPending}
       invalid={invalid}
       clearable={showClear}

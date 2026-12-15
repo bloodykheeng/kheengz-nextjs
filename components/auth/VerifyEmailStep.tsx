@@ -98,7 +98,7 @@ export default function VerifyEmailStep({
               inputMode="numeric"
               autoComplete="one-time-code"
               autoFocus
-              placeholder="000000"
+              placeholder="Enter the 6-digit code"
               aria-invalid={!!errors.code}
               className={`${inputCls} ${errors.code ? "border-red-500" : "border-(--ink)/15 focus:border-(--brand) dark:border-white/15"}`}
             />

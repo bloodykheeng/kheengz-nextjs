@@ -56,7 +56,8 @@ export default function ShopFrame({ shop, children }: { shop: StoreShop; childre
           <nav aria-label="Sections" className="mx-auto w-full max-w-6xl overflow-x-auto px-4 sm:px-6">
             <ul className="flex gap-1 pb-2">
               <li><Link href={shopPath(shop.slug, "/search")} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium text-black/70 hover:bg-(--shop-primary-soft)">All products</Link></li>
-              {shop.sections.map((s) => (
+              {/* The top sections; a section's page shows the ones inside it (D53). */}
+              {shop.sections.filter((s) => !s.parent_slug).map((s) => (
                 <li key={s.slug}>
                   <Link href={sectionPath(shop.slug, s.slug)} className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium text-black/70 hover:bg-(--shop-primary-soft)">{s.name}</Link>
                 </li>

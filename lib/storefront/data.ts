@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import type { CardPage, CategoryLink, CategoryPage, MarketHome, StoreProduct, StoreShop } from "@/services/types/storefront";
+import type { CardPage, CategoryLink, CategoryPage, MarketHome, StoreProduct, StoreSectionPage, StoreShop } from "@/services/types/storefront";
 
 /**
  * The storefront's reads, on the Next server (docs/storefront.md). Each is cached by its arguments (`"use cache"`)
@@ -65,7 +65,7 @@ export async function getShop(slug: string): Promise<StoreShop | null> {
   return (await read<{ data: StoreShop }>(`shops/${encodeURIComponent(slug)}`))?.data ?? null;
 }
 
-export async function getShopProducts(slug: string, query: ListQuery & { section?: string }): Promise<(CardPage & { section: { name: string; slug: string; photo_url: string | null } | null }) | null> {
+export async function getShopProducts(slug: string, query: ListQuery & { section?: string }): Promise<(CardPage & { section: StoreSectionPage | null }) | null> {
   "use cache";
   storefrontLife();
   cacheTag("storefront", `shop:${slug}`);

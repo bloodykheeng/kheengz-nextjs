@@ -48,10 +48,10 @@ export const phone = (required = true) =>
  * 0772 123 456 or with 256, or any number with its country code. Send `toPhoneDigits(value)`.
  */
 export const typedPhone = () =>
-  z.string().trim().min(1, "Enter the phone number.").refine((v) => isValidPhone(toPhoneDigits(v)), "Enter your phone number, like 0772 123 456, or with its country code.");
+  z.string().trim().min(1, "Enter the phone number.").refine((v) => isValidPhone(toPhoneDigits(v)), "Enter your whole phone number: 10 digits starting with 07, or with the country code.");
 
 /** The only numbers Mobile Money pays and SMS reaches: an MTN or Airtel Uganda mobile, 2567XXXXXXXX. */
-export const UG_MOBILE_HINT = "Enter an MTN or Airtel Uganda number, like 0772 123 456.";
+export const UG_MOBILE_HINT = "Enter an MTN or Airtel Uganda number: 10 digits starting with 07.";
 export const isUgMobileDigits = (v: string) => /^2567[0-9]{8}$/.test(v) && ["70", "74", "75", "76", "77", "78", "79"].includes(v.slice(3, 5));
 export const ugMobile = () => z.string().trim().min(1, "Enter the Mobile Money number.").refine(isUgMobileDigits, UG_MOBILE_HINT);
 

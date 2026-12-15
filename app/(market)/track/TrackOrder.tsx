@@ -33,10 +33,10 @@ export default function TrackOrder() {
     <div className="mt-6 space-y-5">
       <form noValidate onSubmit={(e) => { e.preventDefault(); void track(); }} className="grid gap-3 rounded-(--shop-radius) border border-black/10 bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:p-5">
         <label className="block text-sm font-semibold">Order number
-          <input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} placeholder="KZ122026001" maxLength={20} className={`${field} mt-1 font-mono font-normal`} />
+          <input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} placeholder="Enter the order number" maxLength={20} className={`${field} mt-1 font-mono font-normal`} />
         </label>
         <label className="block text-sm font-semibold">Phone number used
-          <input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0772 123456" className={`${field} mt-1 font-normal`} />
+          <input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Enter the phone number you ordered with" className={`${field} mt-1 font-normal`} />
         </label>
         <button type="submit" disabled={busy || number.trim().length < 5 || phone.replace(/\D/g, "").length < 9}
           className="min-h-12 rounded-(--shop-radius-control) bg-(--shop-primary) px-5 font-bold text-(--shop-on-primary) disabled:opacity-60">{busy ? "Looking..." : "Track"}</button>

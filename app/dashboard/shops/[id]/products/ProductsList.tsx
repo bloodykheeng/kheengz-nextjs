@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import { ZoomablePhoto } from "@/components/common/PhotoLightbox";
 import { useParams } from "next/navigation";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
@@ -50,7 +51,7 @@ export default function ProductsList() {
   const filterGroups: FilterGroup[] = [
     { title: "Product", fields: [
       { type: "select", key: "status", label: "Status", options: optionsOf(PRODUCT_STATUSES), placeholder: "Any status" },
-      { type: "select", key: "section_id", label: "Section", options: (sections.data ?? []).map((s) => ({ label: s.name, value: s.id })), placeholder: "Any section" },
+      { type: "select", key: "section_id", label: "Section", options: (sections.data ?? []).map((s) => ({ label: s.path, value: s.id })), placeholder: "Any section" },
     ] },
   ];
   const filters = { "filter[search]": search || undefined, "filter[status]": status || undefined, "filter[section_id]": sectionId || undefined, sort: sort || undefined };
@@ -66,7 +67,7 @@ export default function ProductsList() {
     { header: "Status", value: (p) => (p.blocked_at ? "Taken down" : p.status) },
     { header: "Price", value: (p) => priceRange(p) },
     { header: "Variants", value: (p) => p.variants_count ?? 0 },
-    { header: "Free to sell", value: (p) => ((p.tracked_variants_count ?? 0) === 0 ? "Not counted" : (p.stock_available ?? 0)) },
+    { header: "Available", value: (p) => ((p.tracked_variants_count ?? 0) === 0 ? "Not counted" : (p.stock_available ?? 0)) },
     { header: "Photos", value: (p) => p.photos_count ?? 0 },
     { header: "Updated", value: (p) => asDate(p.updated_at ?? null) },
   ];
@@ -79,7 +80,7 @@ export default function ProductsList() {
       body: (p: Product) => (
         <span className="flex items-center gap-3">
           <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-(--border-color) bg-white">
-            {p.cover ? <Image src={p.cover.thumb_url} alt="" fill sizes="48px" className="object-contain" unoptimized={!isStoredPhoto(p.cover.thumb_url)} />
+            {p.cover ? <ZoomablePhoto photos={[{ src: p.cover.url, alt: p.name }]} label={`See the photo of ${p.name}`} className="absolute inset-0"><Image src={p.cover.thumb_url} alt="" fill sizes="48px" className="object-contain" unoptimized={!isStoredPhoto(p.cover.thumb_url)} /></ZoomablePhoto>
               : <span className="pi pi-image absolute inset-0 m-auto h-fit w-fit text-(--text-muted)" aria-hidden />}
           </span>
           <span className="min-w-0">
@@ -93,7 +94,7 @@ export default function ProductsList() {
     { field: "stock", header: "Stock", body: (p: Product) => (
       (p.tracked_variants_count ?? 0) === 0
         ? <span className="text-xs text-(--text-muted)">Not counted</span>
-        : <span className={`text-sm ${(p.stock_available ?? 0) <= 0 ? "font-semibold text-red-600" : ""}`}>{(p.stock_available ?? 0) <= 0 ? "None free" : `${p.stock_available} free`}</span>
+        : <span className={`text-sm ${(p.stock_available ?? 0) <= 0 ? "font-semibold text-red-600" : ""}`}>{(p.stock_available ?? 0) <= 0 ? "Out of stock" : `${p.stock_available} available`}</span>
     ) },
     { field: "status", header: "Status", sortable: true, body: (p: Product) => <StatusTag status={p.blocked_at ? "Taken down" : p.status} raw /> },
     { field: "updated_at", header: "Updated", sortable: true, body: (p: Product) => <span className="text-xs text-(--text-muted)">{dateTime(p.updated_at)}</span> },

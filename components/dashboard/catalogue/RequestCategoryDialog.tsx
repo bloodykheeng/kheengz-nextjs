@@ -56,13 +56,13 @@ export default function RequestCategoryDialog({ shopId, visible, onHide }: { sho
       }}>
         <p className="text-sm text-(--text-secondary)">We usually add it the same day and tell you. Meanwhile, put the product in the nearest category.</p>
         <Field label="Name" required>
-          <InputText value={name} onChange={(e) => setName(e.target.value)} className="w-full" placeholder="Water filters" autoFocus />
+          <InputText value={name} onChange={(e) => setName(e.target.value)} className="w-full" placeholder="Enter the category name" autoFocus />
         </Field>
         <Field label="Where it belongs" hint="Optional: the category it would sit inside.">
           <CategoryPicker active canHold="new" value={parentId} label={parent?.path} onChange={(_, c) => setParent(c)} placeholder="Not sure" showClear />
         </Field>
         <Field label="What you sell that needs it" hint="Optional, helps us place it.">
-          <InputText value={note} onChange={(e) => setNote(e.target.value)} className="w-full" maxLength={500} placeholder="Ceramic candle water filters, 10 and 20 litres" />
+          <InputText value={note} onChange={(e) => setNote(e.target.value)} className="w-full" maxLength={500} placeholder="Enter what you will sell in it" />
         </Field>
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">

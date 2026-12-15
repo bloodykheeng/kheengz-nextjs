@@ -18,7 +18,8 @@ export type ProductStatus = "Draft" | "Active" | "Hidden";
 export const PRODUCT_STATUSES: ProductStatus[] = ["Draft", "Active", "Hidden"];
 
 /** The API's limits (Product, ProductVariant, ShopSection, Category constants). */
-export const LIMITS = { options: 3, variants: 100, photos: 10, priceBreaks: 5, sections: 30, categoryDepth: 4 } as const;
+/** How deep categories and sections go, and how many sections a shop has, are the API's (config/catalogue.php, D53): never here. */
+export const LIMITS = { options: 3, variants: 100, photos: 10, priceBreaks: 5 } as const;
 
 export interface AttributeOption {
   id: string;
@@ -52,6 +53,8 @@ export interface Category {
   sort_order: number;
   is_active: boolean;
   depth: number;
+  /** Whether another category may go inside it (the API's depth limit). */
+  can_hold_more: boolean;
   /** "Household › Kitchen › Basins" */
   path: string;
   /** The categories above it, top first: breadcrumbs. */
@@ -99,6 +102,14 @@ export interface CategoryRequest {
 export interface ShopSection {
   id: string;
   shop_id: string;
+  /** The section it sits in (D53); null at the top. */
+  parent_id: string | null;
+  /** "Audio › Earphones" */
+  path: string;
+  /** 1 at the top. */
+  depth: number;
+  /** Whether a section may go inside it (the API's depth limit). */
+  can_hold_more: boolean;
   name: string;
   slug: string;
   photo_url: string | null;

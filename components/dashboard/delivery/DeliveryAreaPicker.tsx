@@ -36,7 +36,7 @@ export default function DeliveryAreaPicker({
       value={selected}
       onChange={(option) => onChange((option?.data as DeliveryArea | undefined) ?? null)}
       placeholder={placeholder}
-      searchPlaceholder="Type a place, like Ntinda or Kampala"
+      searchPlaceholder="Search places"
       invalid={invalid}
       clearable={showClear}
     />

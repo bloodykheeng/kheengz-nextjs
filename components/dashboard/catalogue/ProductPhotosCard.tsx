@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Image from "next/image";
+import { ZoomablePhoto } from "@/components/common/PhotoLightbox";
 import { Button } from "primereact/button";
 import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
@@ -90,7 +91,9 @@ export default function ProductPhotosCard({ product, editable }: { product: Prod
             {photos.map((p, i) => (
               <li key={p.id} className="space-y-1.5">
                 <div className="relative aspect-square overflow-hidden rounded-xl border border-(--border-color) bg-white">
-                  <Image src={p.thumb_url} alt={`${product.name}, photo ${i + 1}`} fill sizes="160px" className="object-contain" unoptimized={!isStoredPhoto(p.thumb_url)} />
+                  <ZoomablePhoto photos={photos.map((x, j) => ({ src: x.url, alt: `${product.name}, photo ${j + 1}` }))} start={i} label={`See photo ${i + 1} full screen`} className="absolute inset-0">
+                    <Image src={p.thumb_url} alt={`${product.name}, photo ${i + 1}`} fill sizes="160px" className="object-contain" unoptimized={!isStoredPhoto(p.thumb_url)} />
+                  </ZoomablePhoto>
                   {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-(--brand) px-1.5 py-0.5 text-[10px] font-semibold text-white">Cover</span>}
                 </div>
                 {editable && (

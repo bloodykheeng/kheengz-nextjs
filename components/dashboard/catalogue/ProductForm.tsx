@@ -285,7 +285,7 @@ export default function ProductForm({ shop, product, saving, onSubmit, aside, re
                   {optionsArray.fields.map((o, i) => (
                     <div key={o.key} className="grid gap-3 rounded-xl border border-(--border-color) p-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
                       <Field label="Option" error={errors.options?.[i]?.name?.message} hint={listAttributes.some((a) => a.name.toLowerCase() === options[i]?.name.trim().toLowerCase()) ? "Also used in the category's filter." : undefined}>
-                        <InputText value={options[i]?.name ?? ""} list={`option-names-${i}`} className="w-full" placeholder="Size"
+                        <InputText value={options[i]?.name ?? ""} list={`option-names-${i}`} className="w-full" placeholder="Enter the option name"
                           onChange={(e) => changeOptions(options.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} invalid={!!errors.options?.[i]?.name} />
                         <datalist id={`option-names-${i}`}>
                           {[...new Set([...listAttributes.map((a) => a.name), "Size", "Colour", "Scent", "Pack"])].map((n) => <option key={n} value={n} />)}
@@ -326,7 +326,7 @@ export default function ProductForm({ shop, product, saving, onSubmit, aside, re
             <div className="space-y-4">
               <Field label="Shop sections" hint={<>Your own groups, like Back to school. <button type="button" className="font-medium text-(--brand-ink) underline" onClick={() => setManagingSections(true)}>Manage sections</button></>}>
                 <Controller control={control} name="section_ids" render={({ field }) => (
-                  <MultiSelect value={field.value} onChange={(e) => field.onChange(e.value)} options={(sections.data ?? []).map((s) => ({ label: s.name, value: s.id }))}
+                  <MultiSelect value={field.value} onChange={(e) => field.onChange(e.value)} options={(sections.data ?? []).map((s) => ({ label: s.path, value: s.id }))} filter={(sections.data ?? []).length > 8}
                     placeholder={(sections.data ?? []).length ? "None" : "No sections yet"} display="chip" className="w-full" />
                 )} />
               </Field>
@@ -459,7 +459,7 @@ function StockSettings({ index: i, control }: { index: number; control: Control<
       {tracked && (
         <Field label="Tell me when it falls to" hint="Optional. We tell you in the bell, and again if it runs out.">
           <Controller control={control} name={`variants.${i}.low_stock_at`} render={({ field }) => (
-            <InputNumber value={field.value ?? null} onValueChange={(ev) => field.onChange(ev.value ?? null)} min={0} maxFractionDigits={3} placeholder="5" className="w-full" inputClassName="w-full" />
+            <InputNumber value={field.value ?? null} onValueChange={(ev) => field.onChange(ev.value ?? null)} min={0} maxFractionDigits={3} placeholder="Enter the reorder level" className="w-full" inputClassName="w-full" />
           )} />
         </Field>
       )}
@@ -481,7 +481,7 @@ function PriceBreaks({ index: i, control, error }: { index: number; control: Con
           {breaks.fields.map((b, j) => (
             <li key={b.key} className="flex flex-wrap items-center gap-2 text-sm">
               <Controller control={control} name={`variants.${i}.price_breaks.${j}.min_quantity`} render={({ field }) => (
-                <InputNumber value={field.value ?? null} onValueChange={(ev) => field.onChange(ev.value ?? null)} min={2} maxFractionDigits={3} placeholder="12" aria-label="From this many" inputClassName="w-20" />
+                <InputNumber value={field.value ?? null} onValueChange={(ev) => field.onChange(ev.value ?? null)} min={2} maxFractionDigits={3} placeholder="How many" aria-label="From this many" inputClassName="w-20" />
               )} />
               <span>or more:</span>
               <Controller control={control} name={`variants.${i}.price_breaks.${j}.unit_price`} render={({ field }) => (

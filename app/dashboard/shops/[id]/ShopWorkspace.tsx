@@ -366,7 +366,7 @@ function LocationsCard({ shop, editable }: { shop: Shop; editable: boolean }) {
       <Dialog header={editing?.location ? `Edit ${editing.location.name}` : "Add a location"} visible={visible} onHide={closeLocation} style={{ width: "min(30rem, 95vw)" }} closable={!save.isPending}>
         <form className="space-y-4" noValidate onSubmit={handleSubmit((v) => { setFormError(null); confirmSubmit("this location", () => save.mutateAsync(v)); })}>
           <Field label="Name" required error={errors.name?.message}>
-            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Store room" invalid={!!errors.name} />} />
+            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the place name" invalid={!!errors.name} />} />
           </Field>
           <Field label="Address" required error={errors.address?.message}>
             <Controller control={control} name="address" render={({ field }) => <InputText {...field} className="w-full" invalid={!!errors.address} />} />
@@ -375,7 +375,7 @@ function LocationsCard({ shop, editable }: { shop: Shop; editable: boolean }) {
             <Controller control={control} name="area" render={({ field }) => <InputText {...field} className="w-full" invalid={!!errors.area} />} />
           </Field>
           <Field label="Opening hours" error={errors.opening_hours?.message}>
-            <Controller control={control} name="opening_hours" render={({ field }) => <InputText {...field} className="w-full" placeholder="Mon to Sat, 8am to 7pm" />} />
+            <Controller control={control} name="opening_hours" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the opening hours" />} />
           </Field>
           {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{formError}</p>}
           <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">

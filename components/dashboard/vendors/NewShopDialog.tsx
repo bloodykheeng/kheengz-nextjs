@@ -32,7 +32,7 @@ const schema = z.object({
   description: z.string().max(1000),
   phone: phone(true),
   location_address: requiredText("Say where the shop is, so riders and buyers can find it."),
-  location_area: requiredText("Enter the area, like Kikuubo or Ntinda."),
+  location_area: requiredText("Enter the area."),
   location_opening_hours: z.string().max(255),
 });
 type Values = z.infer<typeof schema>;
@@ -95,7 +95,7 @@ export default function NewShopDialog({ vendor, visible, onHide }: { vendor: Ven
       <form className="space-y-4" noValidate onSubmit={handleSubmit((v) => { setFormError(null); confirmSubmit("this shop", () => save.mutateAsync(v)); })}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Shop name" required error={errors.name?.message}>
-            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Home Nest" invalid={!!errors.name} />} />
+            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the shop name" invalid={!!errors.name} />} />
           </Field>
           <Field label="What it sells" required error={errors.shop_type?.message} hint="Sets the shop's layout and how products are described.">
             <Controller control={control} name="shop_type" render={({ field }) => <Dropdown value={field.value} options={SHOP_TYPES} onChange={(e) => field.onChange(e.value)} placeholder="Choose a type" className="w-full" invalid={!!errors.shop_type} />} />
@@ -124,14 +124,14 @@ export default function NewShopDialog({ vendor, visible, onHide }: { vendor: Ven
           <legend className="px-1 text-sm font-semibold text-(--text-primary)">Where the shop is</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Address" required error={errors.location_address?.message}>
-              <Controller control={control} name="location_address" render={({ field }) => <InputText {...field} className="w-full" placeholder="Plot 12, Kikuubo Lane" invalid={!!errors.location_address} />} />
+              <Controller control={control} name="location_address" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the street, plot or building" invalid={!!errors.location_address} />} />
             </Field>
             <Field label="Area" required error={errors.location_area?.message}>
-              <Controller control={control} name="location_area" render={({ field }) => <InputText {...field} className="w-full" placeholder="Kikuubo" invalid={!!errors.location_area} />} />
+              <Controller control={control} name="location_area" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the area" invalid={!!errors.location_area} />} />
             </Field>
           </div>
           <Field label="Opening hours" error={errors.location_opening_hours?.message} hint="Optional, as you would say it.">
-            <Controller control={control} name="location_opening_hours" render={({ field }) => <InputText {...field} className="w-full" placeholder="Mon to Sat, 8am to 7pm" />} />
+            <Controller control={control} name="location_opening_hours" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the opening hours" />} />
           </Field>
         </fieldset>
         {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{formError}</p>}

@@ -7,6 +7,7 @@ import { Paginator } from "primereact/paginator";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/dashboard/ui";
 import RecordStockDialog from "@/components/dashboard/catalogue/RecordStockDialog";
+import StockTermsHelp from "@/components/dashboard/catalogue/StockTermsHelp";
 import { dateTime } from "@/lib/format";
 import { getStockCard, getStockMovements } from "@/services/catalogue/catalogue-service";
 import type { StockMovement } from "@/services/types/catalogue";
@@ -15,7 +16,7 @@ import { Bar, TimelineSkeleton } from "@/components/dashboard/RecordSkeleton";
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /**
- * A product's stock (docs/stock.md): what is free of each counted variant, per location when there are
+ * A product's stock (docs/stock.md): what is available of each counted variant, per location when there are
  * several, with what orders hold. The shop's people record changes; everyone who sees it reads the history.
  */
 export default function ProductStockCard({ productId, editable }: { productId: string; editable: boolean }) {
@@ -28,7 +29,8 @@ export default function ProductStockCard({ productId, editable }: { productId: s
 
   return (
     <Card title="Stock" actions={
-      <span className="flex gap-1">
+      <span className="flex items-center gap-1">
+        <StockTermsHelp />
         <Button type="button" size="small" text icon="pi pi-history" label="History" onClick={() => setHistory(true)} />
         {editable && <Button type="button" size="small" icon="pi pi-plus" label="Record" onClick={() => setRecording(true)} />}
       </span>
@@ -46,7 +48,7 @@ export default function ProductStockCard({ productId, editable }: { productId: s
                   <span className="min-w-0 truncate text-sm font-medium text-(--text-primary)">{v.label || "In stock"}</span>
                   {v.track_stock ? (
                     <span className={`shrink-0 text-sm font-semibold ${out ? "text-red-600" : low ? "text-amber-600" : "text-(--text-primary)"}`}>
-                      {out ? "None free" : `${v.available} ${v.available === 1 ? v.unit.name : v.unit.plural}`}
+                      {out ? "Out of stock" : `${v.available} ${v.available === 1 ? v.unit.name : v.unit.plural} available`}
                     </span>
                   ) : (
                     <span className="shrink-0 text-xs text-(--text-muted)">Not counted</span>
@@ -56,7 +58,7 @@ export default function ProductStockCard({ productId, editable }: { productId: s
                   <p className="mt-0.5 text-xs text-(--text-muted)">
                     {several && v.levels.map((l) => `${locations.find((x) => x.id === l.location_id)?.name}: ${l.available}`).join(" · ")}
                     {several && v.reserved > 0 && " · "}
-                    {v.reserved > 0 && `${v.reserved} held for orders`}
+                    {v.reserved > 0 && `${v.on_hand} on hand, ${v.reserved} reserved`}
                   </p>
                 )}
               </li>

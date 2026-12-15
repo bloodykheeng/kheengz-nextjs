@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Gateway } from "@/services/types/money";
 import Image from "next/image";
+import { ZoomablePhoto } from "@/components/common/PhotoLightbox";
 import Link from "next/link";
 import { dateTime, ugx } from "@/lib/format";
 import { ugandanLocal } from "@/lib/phone";
@@ -165,7 +166,7 @@ function Part({ order, part, onChange }: { order: BuyerOrder; part: OrderPart; o
           {part.items.map((item) => (
             <li key={item.id} className="flex gap-3 py-2.5">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-(--shop-radius-control) bg-black/5">
-                {item.photo_url && <Image src={item.photo_url} alt="" fill sizes="56px" className="object-cover" />}
+                {item.photo_url && <ZoomablePhoto photos={[{ src: item.photo_url }]} label="See the photo" className="absolute inset-0"><Image src={item.photo_url} alt="" fill sizes="56px" className="object-cover" /></ZoomablePhoto>}
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 {item.product_slug ? <Link href={productPath(part.shop.slug, item.product_slug)} className="font-semibold hover:underline">{item.product_name}</Link> : <p className="font-semibold">{item.product_name}</p>}

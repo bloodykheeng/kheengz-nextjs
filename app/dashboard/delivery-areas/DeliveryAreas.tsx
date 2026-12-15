@@ -161,7 +161,7 @@ export default function DeliveryAreas() {
         fileName={`${APP_NAME} delivery areas`}
         headerContent={
           <form onSubmit={(e) => { e.preventDefault(); setFilters({ search: searchInput.trim() }); }} className="flex" role="search">
-            <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search every level, like Ntinda" aria-label="Search places" className="w-64 rounded-r-none! text-sm" />
+            <InputText value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search places" aria-label="Search places" className="w-64 rounded-r-none! text-sm" />
             <Button type="submit" icon="pi pi-search" severity="secondary" outlined className="rounded-l-none!" aria-label="Search" />
           </form>
         }
@@ -177,7 +177,7 @@ export default function DeliveryAreas() {
 const coordinate = (min: number, max: number) => z.string().trim().refine((v) => v === "" || (!Number.isNaN(Number(v)) && Number(v) >= min && Number(v) <= max), `Between ${min} and ${max}.`);
 
 const schema = z.object({
-  name: requiredText("Enter the name, like Ntinda.", 2).max(80),
+  name: requiredText("Enter the place name.", 2).max(80),
   level: requiredText("Say what level it is, like District or Parish.", 2).max(40),
   latitude: coordinate(-90, 90),
   longitude: coordinate(-180, 180),
@@ -216,20 +216,20 @@ function PlaceDialog({ visible, place, parent, level, onHide }: { visible: boole
       <form className="space-y-4" noValidate onSubmit={handleSubmit((v) => { setFormError(null); confirmSubmit("this place", () => save.mutateAsync(v)); })}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name" required error={errors.name?.message}>
-            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder={parent ? "Ntinda" : "Uganda"} invalid={!!errors.name} />} />
+            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the place name" invalid={!!errors.name} />} />
           </Field>
           <Field label="Level" required error={errors.level?.message} hint="As its country names it.">
-            <Controller control={control} name="level" render={({ field }) => <InputText {...field} className="w-full" placeholder={parent ? "Parish" : "Country"} invalid={!!errors.level} />} />
+            <Controller control={control} name="level" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the level name" invalid={!!errors.level} />} />
           </Field>
         </div>
         <fieldset className="space-y-2">
           <legend className="text-sm font-semibold text-(--text-primary)">Pin on the map <span className="font-normal text-(--text-muted)">(optional)</span></legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Latitude" error={errors.latitude?.message}>
-              <Controller control={control} name="latitude" render={({ field }) => <InputText {...field} inputMode="decimal" className="w-full" placeholder="0.3542" invalid={!!errors.latitude} />} />
+              <Controller control={control} name="latitude" render={({ field }) => <InputText {...field} inputMode="decimal" className="w-full" placeholder="Enter the latitude" invalid={!!errors.latitude} />} />
             </Field>
             <Field label="Longitude" error={errors.longitude?.message}>
-              <Controller control={control} name="longitude" render={({ field }) => <InputText {...field} inputMode="decimal" className="w-full" placeholder="32.6141" invalid={!!errors.longitude} />} />
+              <Controller control={control} name="longitude" render={({ field }) => <InputText {...field} inputMode="decimal" className="w-full" placeholder="Enter the longitude" invalid={!!errors.longitude} />} />
             </Field>
           </div>
         </fieldset>

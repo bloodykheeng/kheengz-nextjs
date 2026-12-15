@@ -185,7 +185,7 @@ function AttributeDialog({ visible, attribute, onHide }: { visible: boolean; att
     <Dialog header={attribute ? `Edit ${attribute.name}` : "Add an attribute"} visible={visible} onHide={close} style={{ width: "min(32rem, 95vw)" }} closable={!save.isPending}>
       <form className="space-y-4" noValidate onSubmit={handleSubmit((v) => { setFormError(null); confirmSubmit("this attribute", () => save.mutateAsync(v)); })}>
         <Field label="Name" required error={errors.name?.message}>
-          <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Colour" invalid={!!errors.name} />} />
+          <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the attribute name" invalid={!!errors.name} />} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Filled in as" required error={errors.input_type?.message} hint={type === "List" ? "A choice from the list." : type === "Number" ? "A number in its unit." : "Short text."}>
@@ -193,7 +193,7 @@ function AttributeDialog({ visible, attribute, onHide }: { visible: boolean; att
           </Field>
           {type === "Number" && (
             <Field label="Unit" error={errors.unit?.message} hint="Like L, cm, kg or m.">
-              <Controller control={control} name="unit" render={({ field }) => <InputText {...field} className="w-full" placeholder="L" />} />
+              <Controller control={control} name="unit" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the unit" />} />
             </Field>
           )}
         </div>
@@ -205,7 +205,7 @@ function AttributeDialog({ visible, attribute, onHide }: { visible: boolean; att
           </Field>
         )}
         <Field label="Hint for vendors" error={errors.hint?.message} hint="Shown under the field on the product form. Optional.">
-          <Controller control={control} name="hint" render={({ field }) => <InputText {...field} className="w-full" placeholder="How much it holds, in litres." />} />
+          <Controller control={control} name="hint" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter a short hint for shops" />} />
         </Field>
         {formError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{formError}</p>}
         <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">

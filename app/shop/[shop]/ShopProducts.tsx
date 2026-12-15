@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { sectionPath } from "@/lib/storefront/links";
 import { EmptyShelf, ProductGrid } from "@/components/storefront/ProductCard";
 import { Pager, SortSelect } from "@/components/storefront/ListControls";
 import { getShopProducts } from "@/lib/storefront/data";
@@ -18,13 +20,43 @@ export default async function ShopProducts({ shop, section, searchParams, withSe
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       {page.section ? (
-        <header className="mb-6 flex items-center gap-4">
-          {page.section.photo_url && (
-            <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-(--shop-radius)">
-              <Image src={page.section.photo_url} alt="" fill sizes="64px" className="object-cover" />
-            </span>
+        <header className="mb-6 space-y-4">
+          {page.section.trail.length > 0 && (
+            <nav aria-label="Where this section is" className="text-sm text-black/60">
+              <ol className="flex flex-wrap items-center gap-1">
+                {page.section.trail.map((t) => (
+                  <li key={t.slug} className="flex items-center gap-1">
+                    <Link href={sectionPath(shop, t.slug)} className="hover:text-(--shop-primary) hover:underline">{t.name}</Link>
+                    <span className="pi pi-angle-right text-xs" aria-hidden />
+                  </li>
+                ))}
+                <li aria-current="page" className="font-medium text-black/80">{page.section.name}</li>
+              </ol>
+            </nav>
           )}
-          <h1 className="shop-heading text-2xl font-bold sm:text-3xl">{page.section.name}</h1>
+          <div className="flex items-center gap-4">
+            {page.section.photo_url && (
+              <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-(--shop-radius)">
+                <Image src={page.section.photo_url} alt="" fill sizes="64px" className="object-cover" />
+              </span>
+            )}
+            <h1 className="shop-heading text-2xl font-bold sm:text-3xl">{page.section.name}</h1>
+          </div>
+          {/* The sections inside it, as Oraimo's "All · Wireless speaker · Earbuds" row (D53). */}
+          {page.section.children.length > 0 && (
+            <nav aria-label={`Inside ${page.section.name}`} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <ul className="flex gap-2">
+                <li>
+                  <span aria-current="page" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-(--shop-primary) px-4 text-sm font-semibold text-(--shop-on-primary)">All</span>
+                </li>
+                {page.section.children.map((c) => (
+                  <li key={c.slug}>
+                    <Link href={sectionPath(shop, c.slug)} className="inline-flex min-h-10 items-center whitespace-nowrap rounded-full border border-black/15 px-4 text-sm font-medium text-black/75 hover:border-(--shop-primary) hover:text-(--shop-primary)">{c.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </header>
       ) : withSearch ? (
         <form role="search" className="mb-6 flex max-w-xl gap-2">

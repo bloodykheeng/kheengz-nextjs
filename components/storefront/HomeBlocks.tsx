@@ -45,12 +45,13 @@ function Block({ shop, block, first }: { shop: StoreShop; block: HomeBlock; firs
     }
 
     case "Shop sections":
-      if (shop.sections.length === 0) return null;
+      // The top sections as tiles; each one's page shows the sections inside it (D53).
+      if (!shop.sections.some((s) => !s.parent_slug)) return null;
       return (
         <section className={`${wrap} mt-10`}>
           <h2 className={heading}>{block.title ?? "Shop by section"}</h2>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {shop.sections.map((s) => (
+            {shop.sections.filter((s) => !s.parent_slug).map((s) => (
               <li key={s.slug}>
                 <Link href={sectionPath(shop.slug, s.slug)} className={`group relative flex aspect-4/3 items-end overflow-hidden rounded-(--shop-radius) bg-(--shop-primary-soft) p-3 ${s.photo_url ? "ink-fixed" : ""}`}>
                   {s.photo_url && <Image src={s.photo_url} alt="" fill sizes="(min-width: 640px) 25vw, 50vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.04]" />}

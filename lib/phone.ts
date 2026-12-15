@@ -7,7 +7,7 @@
 
 export const PHONE_PLACEHOLDER = "256700000000";
 export const PHONE_HINT =
-  "Enter a valid phone number including country code, digits only, e.g. 256700000000";
+  "Enter the whole phone number with its country code, digits only.";
 
 // Digits only: 10 to 15 digits, no leading zero (so a bare local number without a
 // country code is rejected). 256700000000 = 12 digits.

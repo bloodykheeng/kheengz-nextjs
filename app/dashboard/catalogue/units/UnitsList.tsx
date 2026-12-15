@@ -149,10 +149,10 @@ function UnitDialog({ visible, unit, onHide }: { visible: boolean; unit: Unit | 
       <form className="space-y-4" noValidate onSubmit={handleSubmit((v) => { setFormError(null); confirmSubmit("this unit", () => save.mutateAsync(v)); })}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="One" required error={errors.name?.message}>
-            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="bale" invalid={!!errors.name} />} />
+            <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the unit name" invalid={!!errors.name} />} />
           </Field>
           <Field label="More than one" required error={errors.plural?.message}>
-            <Controller control={control} name="plural" render={({ field }) => <InputText {...field} className="w-full" placeholder="bales" invalid={!!errors.plural} />} />
+            <Controller control={control} name="plural" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the plural" invalid={!!errors.plural} />} />
           </Field>
         </div>
         <Controller control={control} name="allows_decimals" render={({ field }) => (

@@ -12,6 +12,7 @@ import PrimeReactDataTable, { viewAction } from "@/components/dashboard/tables/P
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { PageHeader } from "@/components/dashboard/ui";
 import RecordStockDialog from "@/components/dashboard/catalogue/RecordStockDialog";
+import StockTermsHelp from "@/components/dashboard/catalogue/StockTermsHelp";
 import { useBreadcrumbTitle } from "@/contexts/BreadcrumbContext";
 import { useListParams, columnSortToParam, DEFAULT_PAGE } from "@/hooks/useListParams";
 import { useResetWhen } from "@/hooks/useResetOnOpen";
@@ -22,10 +23,10 @@ import { getShop } from "@/services/vendors/vendors-service";
 import type { ShopStockRow } from "@/services/types/catalogue";
 
 const CATALOGUE_CLOSED = new Set(["Rejected", "Closed"]);
-const STATES = [{ label: "All", value: "" }, { label: "Running low", value: "low" }, { label: "None free", value: "out" }];
+const STATES = [{ label: "All", value: "" }, { label: "Low stock", value: "low" }, { label: "Out of stock", value: "out" }];
 
 /**
- * A shop's stock at a glance (docs/stock.md): every counted variant with what is free, emptiest first,
+ * A shop's stock at a glance (docs/stock.md): every counted variant with what is available, emptiest first,
  * narrowed to what is running low or gone. Record a delivery or a count from the row.
  */
 export default function ShopStock() {
@@ -52,7 +53,7 @@ export default function ShopStock() {
   const exportColumns: ExportColumn<ShopStockRow>[] = [
     { header: "Product", value: (r) => name(r) },
     { header: "SKU", value: (r) => r.sku ?? "" },
-    { header: "Free", value: (r) => r.available },
+    { header: "Available", value: (r) => r.available },
     { header: "On hand", value: (r) => r.on_hand },
     { header: "Unit", value: (r) => r.unit.plural },
     { header: "Low at", value: (r) => r.low_stock_at ?? "" },
@@ -65,13 +66,13 @@ export default function ShopStock() {
         <span className="block text-xs text-(--text-muted)">{r.sku ? `SKU ${r.sku}` : ""}{r.is_active ? "" : " · not offered"}</span>
       </span>
     ) },
-    { field: "available", header: "Free", sortable: true, body: (r: ShopStockRow) => {
+    { field: "available", header: "Available", sortable: true, body: (r: ShopStockRow) => {
       const out = r.available <= 0;
       const low = !out && r.low_stock_at !== null && r.available <= r.low_stock_at;
       return (
         <span className={`text-sm font-semibold ${out ? "text-red-600" : low ? "text-amber-600" : ""}`}>
-          {out ? "None" : `${r.available} ${r.available === 1 ? r.unit.name : r.unit.plural}`}
-          {r.on_hand !== r.available && <span className="block text-xs font-normal text-(--text-muted)">{r.on_hand} on hand</span>}
+          {out ? "Out of stock" : `${r.available} ${r.available === 1 ? r.unit.name : r.unit.plural}`}
+          {r.on_hand !== r.available && <span className="block text-xs font-normal text-(--text-muted)">{r.on_hand} on hand, {r.on_hand - r.available} reserved</span>}
         </span>
       );
     } },
@@ -82,7 +83,7 @@ export default function ShopStock() {
     <div className="space-y-5">
       <PageHeader
         title={shop.data ? `${shop.data.name}: stock` : "Stock"}
-        subtitle="What is free to sell, emptiest first."
+        subtitle={<span className="inline-flex items-center gap-1">What you can still sell, emptiest first. <StockTermsHelp /></span>}
         back={{ href: `/dashboard/shops/${id}`, label: shop.data?.name ?? "The shop" }}
         actions={<Link href={`/dashboard/shops/${id}/products`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-(--brand) px-4 text-sm font-semibold text-(--brand-ink) hover:bg-(--brand-light)"><span className="pi pi-box text-xs" aria-hidden /> Products</Link>}
       />

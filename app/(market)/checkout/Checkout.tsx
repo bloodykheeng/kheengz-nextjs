@@ -191,11 +191,11 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
           <div className="grid gap-3">
             <PlaceSearch value={area} onChange={(p) => setArea(p ? { id: p.id, label: p.label } : null)} />
             <label className="block text-sm font-semibold">Street, building or landmark{delivering && <span className="text-red-700"> *</span>}
-              <input value={street} onChange={(e) => setStreet(e.target.value)} maxLength={160} placeholder="Plot 4, Ntinda Road, blue gate" className={`${field} mt-1 font-normal`} autoComplete="street-address" aria-invalid={!!error?.field("street")} />
+              <input value={street} onChange={(e) => setStreet(e.target.value)} maxLength={160} placeholder="Enter the street, plot or building" className={`${field} mt-1 font-normal`} autoComplete="street-address" aria-invalid={!!error?.field("street")} />
             </label>
             {error?.field("street") && <p className="text-sm text-red-700">{error.field("street")}</p>}
             <label className="block text-sm font-semibold">Directions for the rider <span className="font-normal text-black/55">(optional)</span>
-              <input value={directions} onChange={(e) => setDirections(e.target.value)} maxLength={300} placeholder="Opposite the church, second floor" className={`${field} mt-1 font-normal`} />
+              <input value={directions} onChange={(e) => setDirections(e.target.value)} maxLength={300} placeholder="Enter directions for the rider" className={`${field} mt-1 font-normal`} />
             </label>
           </div>
         )}
@@ -227,7 +227,7 @@ function CheckoutForm({ lines, fromCart, profile }: { lines: CartLineInput[]; fr
               )}
               <label className="block text-sm font-semibold">Mobile Money number to prompt
                 <input value={payPhone} onChange={(e) => setPayPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20}
-                  placeholder={profile?.phone ?? "07XX XXX XXX"} className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("phone")} />
+                  placeholder={profile?.phone ?? "Enter your phone number"} className={`${field} mt-1 font-normal`} aria-invalid={!!error?.field("phone")} />
                 <span className="mt-1 block font-normal text-black/60">Leave it empty to use {profile?.phone ?? "your number"}.</span>
               </label>
             </div>

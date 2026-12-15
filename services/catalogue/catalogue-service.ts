@@ -168,23 +168,26 @@ export async function getShopSections(shopId: string) {
   return data.data;
 }
 
-/** Multipart when a photo comes with it (POST, with `_method=PUT` for an edit). */
-function sectionForm(payload: { name?: string; is_active?: boolean; photo?: File | null; remove_photo?: boolean }, method?: "PUT") {
+type SectionPayload = { name?: string; parent_id?: string | null; is_active?: boolean; photo?: File | null; remove_photo?: boolean };
+
+/** Multipart when a photo comes with it (POST, with `_method=PUT` for an edit). An empty parent is the top level. */
+function sectionForm(payload: SectionPayload, method?: "PUT") {
   const form = new FormData();
   if (method) form.append("_method", method);
   if (payload.name !== undefined) form.append("name", payload.name);
+  if (payload.parent_id !== undefined) form.append("parent_id", payload.parent_id ?? "");
   if (payload.is_active !== undefined) form.append("is_active", payload.is_active ? "1" : "0");
   if (payload.photo) form.append("photo", payload.photo);
   if (payload.remove_photo) form.append("remove_photo", "1");
   return form;
 }
 
-export async function createShopSection(shopId: string, payload: { name: string; is_active?: boolean; photo?: File | null }) {
+export async function createShopSection(shopId: string, payload: SectionPayload & { name: string }) {
   const { data } = await axiosAPI.post<Saved<ShopSection>>(`/v1/shops/${shopId}/sections`, sectionForm(payload), MULTIPART);
   return data;
 }
 
-export async function updateShopSection(shopId: string, sectionId: string, payload: { name?: string; is_active?: boolean; photo?: File | null; remove_photo?: boolean }) {
+export async function updateShopSection(shopId: string, sectionId: string, payload: SectionPayload) {
   const { data } = await axiosAPI.post<Saved<ShopSection>>(`/v1/shops/${shopId}/sections/${sectionId}`, sectionForm(payload, "PUT"), MULTIPART);
   return data;
 }

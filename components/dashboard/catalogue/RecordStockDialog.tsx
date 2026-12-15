@@ -126,7 +126,7 @@ export default function RecordStockDialog({ productId, visible, onHide, variantI
               </Field>
             )}
           </div>
-          <Field label={reason === "Counted" ? "Counted on the shelf" : "How many"} hint={here ? `Now: ${here.on_hand} on hand, ${here.reserved} held for orders, ${here.available} free.` : undefined}>
+          <Field label={reason === "Counted" ? "Counted on the shelf" : "How many"} hint={here ? `Now: ${here.on_hand} on hand, ${here.reserved} reserved, ${here.available} available.` : undefined}>
             <InputNumber value={quantity} onValueChange={(e) => setQuantity(e.value ?? null)} min={0} maxFractionDigits={unit?.allows_decimals ? 3 : 0} suffix={unit ? ` ${unit.plural}` : undefined} className="w-full" inputClassName="w-full" aria-label="Quantity" autoFocus />
           </Field>
           <Field label="Note" hint="Optional: the supplier, the reason, who counted.">

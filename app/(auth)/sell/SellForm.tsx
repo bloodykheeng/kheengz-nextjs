@@ -107,10 +107,10 @@ export default function SellForm() {
         </TextField>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Email" error={errors.email?.message}>
-            <input {...register("email")} type="email" autoComplete="email" placeholder="you@example.com" className={`${inputCls(!!errors.email)} px-3`} />
+            <input {...register("email")} type="email" autoComplete="email" placeholder="Enter your email" className={`${inputCls(!!errors.email)} px-3`} />
           </TextField>
           <TextField label="Phone" error={errors.phone?.message}>
-            <input {...register("phone")} type="tel" autoComplete="tel" placeholder="0772 123 456" className={`${inputCls(!!errors.phone)} px-3`} />
+            <input {...register("phone")} type="tel" autoComplete="tel" placeholder="Enter your phone number" className={`${inputCls(!!errors.phone)} px-3`} />
           </TextField>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -118,7 +118,7 @@ export default function SellForm() {
             <input {...register("password")} type="password" autoComplete="new-password" placeholder="Letters and numbers, 8 or more" className={`${inputCls(!!errors.password)} px-3`} />
           </TextField>
           <TextField label="Password again" error={errors.password_confirmation?.message}>
-            <input {...register("password_confirmation")} type="password" autoComplete="new-password" placeholder="Type it again" className={`${inputCls(!!errors.password_confirmation)} px-3`} />
+            <input {...register("password_confirmation")} type="password" autoComplete="new-password" placeholder="Enter the password again" className={`${inputCls(!!errors.password_confirmation)} px-3`} />
           </TextField>
         </div>
       </fieldset>
@@ -126,7 +126,7 @@ export default function SellForm() {
       <fieldset className="space-y-4" disabled={busy}>
         <legend className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-(--accent)">2. Your business</legend>
         <TextField label="Business name" error={errors.vendor_name?.message} hint="The name you trade and are paid under. Each shop gets its own name later.">
-          <input {...register("vendor_name")} placeholder="Home Nest" className={`${inputCls(!!errors.vendor_name)} px-3`} />
+          <input {...register("vendor_name")} placeholder="Enter your business name" className={`${inputCls(!!errors.vendor_name)} px-3`} />
         </TextField>
         <div role="radiogroup" aria-label="You sell as" className="grid grid-cols-2 gap-3">
           {(["Individual", "Company"] as const).map((k) => (
@@ -138,16 +138,16 @@ export default function SellForm() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="National ID Number (NIN)" error={errors.national_id_number?.message} hint={kind === "Company" ? "The owner's or a director's." : undefined}>
-            <input {...register("national_id_number")} autoCapitalize="characters" placeholder="CM 9012 3456 78AB" className={`${inputCls(!!errors.national_id_number)} px-3 uppercase`} />
+            <input {...register("national_id_number")} autoCapitalize="characters" placeholder="Enter your NIN" className={`${inputCls(!!errors.national_id_number)} px-3 uppercase`} />
           </TextField>
           {kind === "Company" && (
             <TextField label="URSB registration number" error={errors.registration_number?.message}>
-              <input {...register("registration_number")} placeholder="80020001234567" className={`${inputCls(!!errors.registration_number)} px-3`} />
+              <input {...register("registration_number")} placeholder="Enter the registration number" className={`${inputCls(!!errors.registration_number)} px-3`} />
             </TextField>
           )}
         </div>
         <TextField label="Business address" error={errors.address?.message} hint="Optional. Where you work from.">
-          <input {...register("address")} autoComplete="street-address" placeholder="Kikuubo, Kampala" className={`${inputCls(!!errors.address)} px-3`} />
+          <input {...register("address")} autoComplete="street-address" placeholder="Enter your business address" className={`${inputCls(!!errors.address)} px-3`} />
         </TextField>
       </fieldset>
 

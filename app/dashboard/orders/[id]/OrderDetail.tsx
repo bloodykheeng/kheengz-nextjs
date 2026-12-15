@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
+import { ZoomablePhoto } from "@/components/common/PhotoLightbox";
 import { useParams } from "next/navigation";
 import { Button } from "primereact/button";
 import { Dropdown } from "primereact/dropdown";
@@ -108,7 +109,7 @@ export default function OrderDetail() {
               {(order.items ?? []).map((item) => (
                 <li key={item.id} className="flex gap-3 py-3">
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-(--bg-muted)">
-                    {item.photo_url && <Image src={item.photo_url} alt="" fill sizes="56px" className="object-cover" />}
+                    {item.photo_url && <ZoomablePhoto photos={[{ src: item.photo_url }]} label="See the photo" className="absolute inset-0"><Image src={item.photo_url} alt="" fill sizes="56px" className="object-cover" /></ZoomablePhoto>}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{item.product_name}</p>
@@ -229,8 +230,8 @@ function RiderDialog({ visible, order, vendorId, busy, onHide, onSend }: { visib
         {adding && (
           <div className="grid gap-3">
             <Field label="Rider's name" required><InputText value={name} onChange={(e) => setName(e.target.value)} className="w-full" /></Field>
-            <Field label="Rider's phone" required><InputText value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full" placeholder="0700 123456" inputMode="tel" /></Field>
-            <Field label="Number plate" hint="Optional"><InputText value={plate} onChange={(e) => setPlate(e.target.value)} className="w-full" placeholder="UFA 123K" /></Field>
+            <Field label="Rider's phone" required><InputText value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full" placeholder="Enter the rider's phone number" inputMode="tel" /></Field>
+            <Field label="Number plate" hint="Optional"><InputText value={plate} onChange={(e) => setPlate(e.target.value)} className="w-full" placeholder="Enter the number plate" /></Field>
             <p className="text-xs text-(--text-muted)">Saved to your riders for next time.</p>
           </div>
         )}
@@ -261,7 +262,7 @@ function ReasonDialog({ visible, to, order, busy, onHide, onSend }: { visible: b
           </p>
         )}
         <Field label={to === "Cancelled" ? "Why?" : "What happened?"} required={required}>
-          <InputTextarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} className="w-full" autoResize placeholder={to === "Cancelled" ? "Out of red ones; we cannot reach Ntinda today" : "Buyer not answering"} />
+          <InputTextarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} className="w-full" autoResize placeholder="Enter the reason" />
         </Field>
         <div className="flex justify-end gap-2 border-t border-(--border-color) pt-4">
           <Button type="button" text label="Keep it" onClick={onHide} disabled={busy} />

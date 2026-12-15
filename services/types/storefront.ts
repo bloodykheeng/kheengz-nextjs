@@ -90,6 +90,13 @@ export interface SectionLink {
   slug: string;
 }
 
+/** A section's own page (D53): the sections above it for the trail, and the ones inside it as chips. */
+export interface StoreSectionPage extends SectionLink {
+  photo_url: string | null;
+  trail: SectionLink[];
+  children: SectionLink[];
+}
+
 interface BlockBase {
   id: string;
   title: string | null;
@@ -116,7 +123,8 @@ export interface StoreShop extends ShopCard {
   description: string | null;
   /** The business day it began (D42), "2019-03-01". */
   in_business_since: string | null;
-  sections: (SectionLink & { photo_url: string | null; products_count: number })[];
+  /** Every section on, each with the one it sits in (null at the top); counts include the sections inside (D53). */
+  sections: (SectionLink & { parent_slug: string | null; photo_url: string | null; products_count: number })[];
   locations: StoreLocation[];
   /** Whether buyers may collect. Delivery to a place is priced at checkout, by the shop's nearest terms (D42). */
   delivery: { allows_pickup: boolean };

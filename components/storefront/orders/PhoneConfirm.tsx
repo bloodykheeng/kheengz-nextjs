@@ -38,7 +38,7 @@ export default function PhoneConfirm({ onConfirmed }: { onConfirmed: (buyer: Buy
         <label className="block text-sm font-semibold" htmlFor="buyer-phone">Your phone number</label>
         <p className="text-sm text-black/60">We send a code to check it, once. The shop calls this number about your order.</p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <input id="buyer-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0772 123456" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} aria-invalid={!!error} aria-describedby={error ? "phone-error" : undefined} />
+          <input id="buyer-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Enter your phone number" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} aria-invalid={!!error} aria-describedby={error ? "phone-error" : undefined} />
           <button type="submit" disabled={busy || phone.replace(/\D/g, "").length < 9} className={primary}>{busy ? "Sending..." : "Send code"}</button>
         </div>
         {error && <p id="phone-error" className="text-sm text-red-700" role="alert">{error}</p>}
@@ -50,7 +50,7 @@ export default function PhoneConfirm({ onConfirmed }: { onConfirmed: (buyer: Buy
     <form noValidate onSubmit={(e) => { e.preventDefault(); void run(async () => { onConfirmed(await buyerApi.confirmCode(sent.token, code)); }); }} className="space-y-3">
       <label className="block text-sm font-semibold" htmlFor="buyer-code">Enter the code we sent to {sent.sent_to}</label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input id="buyer-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 digits" value={code}
+        <input id="buyer-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Enter the 6-digit code" value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} className={`${input} tracking-[0.3em]`} aria-invalid={!!error} autoFocus />
         <button type="submit" disabled={busy || code.length !== 6} className={primary}>{busy ? "Checking..." : "Confirm"}</button>
       </div>

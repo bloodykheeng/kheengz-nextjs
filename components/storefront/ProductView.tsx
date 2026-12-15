@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import { ZoomablePhoto } from "@/components/common/PhotoLightbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ShareButtons from "./ShareButtons";
@@ -92,7 +93,9 @@ export default function ProductView({ product, url }: { product: StoreProduct; u
       <div>
         <div className="relative aspect-square overflow-hidden rounded-(--shop-radius) bg-(--shop-primary-soft)">
           {shown ? (
-            <Image src={shown.url} alt={product.name} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain" />
+            <ZoomablePhoto photos={photos.map((p) => ({ src: p.url, alt: product.name }))} start={Math.max(0, photos.findIndex((p) => p.id === shown.id))} label={`See the photos of ${product.name} full screen`} className="absolute inset-0">
+              <Image src={shown.url} alt={product.name} fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain" />
+            </ZoomablePhoto>
           ) : (
             <span className="flex h-full items-center justify-center text-5xl text-(--shop-primary)/30" aria-hidden><span className="pi pi-image" /></span>
           )}

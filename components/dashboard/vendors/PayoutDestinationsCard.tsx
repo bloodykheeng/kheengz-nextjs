@@ -125,7 +125,7 @@ const destinationSchema = z
   .superRefine((v, ctx) => {
     if (v.method === "Mobile Money") {
       const digits = toPhoneDigits(v.account_number);
-      if (!isUgMobileDigits(digits)) ctx.addIssue({ code: "custom", path: ["account_number"], message: "Enter an MTN or Airtel Uganda number, like 0772 123 456." });
+      if (!isUgMobileDigits(digits)) ctx.addIssue({ code: "custom", path: ["account_number"], message: "Enter an MTN or Airtel Uganda number: 10 digits starting with 07." });
       else if (v.network && guessNetwork(digits) !== v.network) ctx.addIssue({ code: "custom", path: ["account_number"], message: `This is an ${guessNetwork(digits)} number. Choose ${guessNetwork(digits)}.` });
       if (!v.network) ctx.addIssue({ code: "custom", path: ["network"], message: "Choose MTN or Airtel." });
     } else if (!v.bank_name) {
@@ -188,7 +188,7 @@ function AddDestinationDialog({ vendor, visible, onHide }: { vendor: Vendor; vis
         {method === "Mobile Money" ? (
           <div className="grid grid-cols-[1fr_8rem] gap-3">
             <Field label="Mobile Money number" required error={errors.account_number?.message}>
-              <Controller control={control} name="account_number" render={({ field }) => <InputText {...field} inputMode="tel" className="w-full" placeholder="0772 123 456" invalid={!!errors.account_number} />} />
+              <Controller control={control} name="account_number" render={({ field }) => <InputText {...field} inputMode="tel" className="w-full" placeholder="Enter the Mobile Money number" invalid={!!errors.account_number} />} />
             </Field>
             <Field label="Network" required error={errors.network?.message}>
               <Controller control={control} name="network" render={({ field }) => <Dropdown value={field.value} options={["MTN", "Airtel"]} onChange={(e) => field.onChange(e.value)} placeholder="Choose" className="w-full" invalid={!!errors.network} />} />

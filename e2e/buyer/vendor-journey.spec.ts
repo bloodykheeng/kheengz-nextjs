@@ -76,7 +76,7 @@ test("a seller applies, sets up a shop and sends it for review", async ({ page }
   await page.getByRole("button", { name: "Apply to sell" }).click();
 
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await page.getByPlaceholder("000000").fill(verificationCodeFor(SELLER.email));
+  await page.getByPlaceholder("Enter the 6-digit code").fill(verificationCodeFor(SELLER.email));
   await page.getByRole("button", { name: /confirm|verify/i }).click();
 
   await expect(page).toHaveURL(/\/dashboard\/vendor$/);
@@ -145,7 +145,7 @@ test("the seller lists a product with options, asks for a category, and puts it 
   await page.getByLabel(/^Name/).fill(PRODUCT);
   // The picker searches the server as you type (D42); each match shows its path.
   await page.getByText("Choose a category").click();
-  await page.getByPlaceholder("Type to search, like basins").fill("basins");
+  await page.getByPlaceholder("Search categories").fill("basins");
   await page.getByRole("button", { name: /› Basins$/ }).click();
   await expect(page.getByText("Details buyers filter by")).toBeVisible();
   await page.getByLabel(/^Capacity/).pressSequentially("20");
@@ -195,9 +195,10 @@ test("the seller lists a product with options, asks for a category, and puts it 
 
   // The way back to the shop's products is the bordered back button at the top (dashboard-patterns §25).
   await page.getByRole("main").getByRole("link", { name: "Products", exact: true }).click();
-  await expect(page.getByText("10 free")).toBeVisible();
+  await expect(page.getByText("10 available")).toBeVisible();
   await page.getByRole("button", { name: "Stock" }).click();
-  await page.getByText("None free", { exact: true }).click();
+  // The state tabs come before the rows, which may also say "Out of stock".
+  await page.getByText("Out of stock", { exact: true }).first().click();
   await expect(page.getByRole("row").filter({ hasText: "Blue" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Red" })).toHaveCount(0);
 });
@@ -278,7 +279,7 @@ test("a buyer on a phone orders through the cart, the shop delivers it, and the 
   await page.getByRole("button", { name: "Add a place" }).click();
   const add = page.getByRole("dialog", { name: "Add a place" });
   await add.getByText("Choose a place").click();
-  await page.getByPlaceholder("Type a place, like Ntinda or Kampala").fill("Kampala");
+  await page.getByPlaceholder("Search places").fill("Kampala");
   // 36 places carry the name; the district comes first, then the parish and villages, each saying where it is.
   await page.getByRole("button", { name: /^Kampala, Buganda\s*District$/ }).click();
   await add.getByLabel(/^Fee/).fill("5000");

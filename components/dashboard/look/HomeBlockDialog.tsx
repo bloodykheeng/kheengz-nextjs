@@ -144,7 +144,7 @@ export default function HomeBlockDialog({ shopId, kind, block, visible, onHide, 
   };
 
   const close = guardedClose(dirty, save.isPending, onHide);
-  const sectionOptions = (sections.data ?? []).map((s) => ({ label: s.name, value: s.id }));
+  const sectionOptions = (sections.data ?? []).map((s) => ({ label: s.path, value: s.id }));
 
   return (
     <Dialog header={block ? `${kind} block` : `Add a ${kind} block`} visible={visible} onHide={close} style={{ width: "min(36rem, 95vw)" }}
@@ -201,10 +201,10 @@ export default function HomeBlockDialog({ shopId, kind, block, visible, onHide, 
               {items.map((item, i) => (
                 <li key={i} className="space-y-2 rounded-xl border border-(--border-color) p-3">
                   <div className="flex gap-2">
-                    <InputText value={item.question} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))} placeholder="Do you deliver?" maxLength={200} aria-label={`Question ${i + 1}`} className="min-w-0 flex-1" />
+                    <InputText value={item.question} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))} placeholder="Enter the question" maxLength={200} aria-label={`Question ${i + 1}`} className="min-w-0 flex-1" />
                     <Button type="button" text severity="danger" icon="pi pi-trash" aria-label={`Remove question ${i + 1}`} onClick={() => setItems(items.filter((_, j) => j !== i))} />
                   </div>
-                  <InputTextarea value={item.answer} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))} placeholder="Yes, by boda anywhere in Kampala." rows={2} maxLength={1000} autoResize aria-label={`Answer ${i + 1}`} className="w-full" />
+                  <InputTextarea value={item.answer} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, answer: e.target.value } : x)))} placeholder="Enter the answer" rows={2} maxLength={1000} autoResize aria-label={`Answer ${i + 1}`} className="w-full" />
                 </li>
               ))}
             </ol>

@@ -142,10 +142,10 @@ function RiderDialog({ visible, vendorId, rider, onHide }: { visible: boolean; v
           <Controller control={control} name="name" render={({ field }) => <InputText {...field} className="w-full" invalid={!!errors.name} />} />
         </Field>
         <Field label="Phone" required error={errors.phone?.message}>
-          <Controller control={control} name="phone" render={({ field }) => <InputText {...field} className="w-full" placeholder="0700 123456" inputMode="tel" invalid={!!errors.phone} />} />
+          <Controller control={control} name="phone" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the rider's phone number" inputMode="tel" invalid={!!errors.phone} />} />
         </Field>
         <Field label="Number plate" hint="Optional" error={errors.plate?.message}>
-          <Controller control={control} name="plate" render={({ field }) => <InputText {...field} className="w-full" placeholder="UFA 123K" />} />
+          <Controller control={control} name="plate" render={({ field }) => <InputText {...field} className="w-full" placeholder="Enter the number plate" />} />
         </Field>
         {rider && (
           <Controller control={control} name="is_active" render={({ field }) => (

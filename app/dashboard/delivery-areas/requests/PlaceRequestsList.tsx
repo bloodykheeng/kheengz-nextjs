@@ -205,7 +205,7 @@ function AddPlaceDialog({ request, onHide }: { request: DeliveryAreaRequest | nu
                 <InputText value={name} onChange={(e) => setName(e.target.value)} className="w-full" />
               </Field>
               <Field label="Level" required hint="As its country names it.">
-                <InputText value={level} onChange={(e) => setLevel(e.target.value)} className="w-full" placeholder="Parish" />
+                <InputText value={level} onChange={(e) => setLevel(e.target.value)} className="w-full" placeholder="Enter the level name" />
               </Field>
             </div>
             <Field label="In" required hint={request?.parent ? `The shop said ${request.parent.label}.` : undefined}>
