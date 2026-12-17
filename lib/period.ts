@@ -3,8 +3,8 @@ import { businessNow } from "@/lib/format";
 
 /**
  * The periods a dashboard is read for (docs/dashboard-patterns.md §28, after Letshego's lib/period.ts). The switch's
- * presets ("so far" for the current day, week, month, quarter and year) are the business's days (Kampala), sent with
- * no zone: the owner's exact figures. Days the person picks in the Period dialog (one day, a range, or a quick pick)
+ * presets ("so far" for the current day, week, month, quarter and year) are the business's days (on the zone the API
+ * sends, `businessNow`), sent with no zone: the owner's exact figures. Days the person picks in the Period dialog (one day, a range, or a quick pick)
  * are their own days, on their browser's clock, sent as UTC instants (useReportScope) that the API uses exactly.
  */
 export const PERIOD_PRESETS = [

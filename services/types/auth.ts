@@ -40,6 +40,8 @@ export interface LoginResponse {
   token: string;
   token_type: "Bearer";
   user: UserResource;
+  /** The business's zone (the API's BUSINESS_TIMEZONE): its today, week and month. */
+  business_timezone?: string;
 }
 
 
@@ -90,6 +92,8 @@ export interface ProfileResponse {
   message: string;
   user: UserResource;
   permissions: string[];
+  /** The business's zone (the API's BUSINESS_TIMEZONE): its today, week and month (lib/format.ts). */
+  business_timezone?: string;
 }
 
 export interface UpdateProfileResponse {

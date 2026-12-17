@@ -308,7 +308,9 @@ a page, not a dialog (section 4 applied to a page):
 first, 12-hour clock, **on the viewer's own clock**. The web app never forces a zone (the owner's rule, 29 Nov
 2026, coding-notes `ai-agents/dates-and-timezones-with-an-ai-agent.md` §1): times shown and dates picked are the
 person's local time; what a picker sends is converted to UTC; "a day" for a figure is worked out on the API in
-`BUSINESS_TIMEZONE`. The audit trail uses it too. Never `toLocaleString()` with the browser's default format.
+`BUSINESS_TIMEZONE`, and the period presets' "today" and "this month" use that same zone as `auth/profile` sends it
+(`business_timezone`, set by AuthContext: `setBusinessTimezone`, `businessNow`), never a zone written in the web app
+(D55). The audit trail uses it too. Never `toLocaleString()` with the browser's default format.
 
 ## 23. Action buttons: on the right, full width on a phone
 

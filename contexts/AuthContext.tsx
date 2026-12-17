@@ -29,6 +29,7 @@ import type { UserResource, ProfileResponse } from "@/services/types/auth";
 import { usePrimeReactToast } from "@/contexts/PrimeReactToastContext";
 import { disconnectEcho } from "@/lib/echo";
 import { useHydrated } from "@/hooks/useHydrated";
+import { setBusinessTimezone } from "@/lib/format";
 
 // Types
 
@@ -89,7 +90,11 @@ export function AuthContext({ children }: AuthContextProps) {
     queryKey: ["auth-profile"],
     queryFn: async () => {
       try {
-        return await getAuthProfile();
+        const response = await getAuthProfile();
+        // The business's days (a dashboard's today, week, month) on the server's zone, set before the shell, which
+        // waits on this query, renders any page (lib/format.ts).
+        setBusinessTimezone(response.data.business_timezone);
+        return response;
       } catch (error) {
         if ((error as AxiosError).response?.status === 401) {
           disconnectEcho();

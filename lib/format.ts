@@ -3,17 +3,28 @@
  *
  * Money is whole Ugandan shillings: never decimals. Dates are stored in UTC
  * and shown in the viewer's own clock, which for nearly everyone is Kampala.
- * The business's days (a dashboard's "today" and "this month", the days sent to the API) are Kampala's,
- * BUSINESS_TIMEZONE on the API, wherever the page is opened (coding-notes dates-and-timezones §1).
+ * The business's days (a dashboard's "today" and "this month", the days sent to the API) are on the business's zone,
+ * the API's BUSINESS_TIMEZONE, wherever the page is opened (coding-notes dates-and-timezones §1).
  */
 
-import { DateTime } from "luxon";
+import { DateTime, IANAZone } from "luxon";
 
-/** The business's timezone, as the API's `app.business_timezone`. */
-export const BUSINESS_TIMEZONE = "Africa/Kampala";
+/**
+ * The business's zone as the API last told it (`business_timezone` in `auth/profile`), set by AuthContext before any
+ * dashboard page renders. Never written here: the server's setting is the one copy (MRDRS's note, 16 Dec 2026).
+ */
+let businessZone: string | null = null;
 
-/** Now on the business's clock: its today, its week, its month. */
-export const businessNow = () => DateTime.now().setZone(BUSINESS_TIMEZONE);
+/** Takes the zone the API sent; a missing or unknown one leaves the viewer's own clock in charge. */
+export function setBusinessTimezone(zone: string | null | undefined) {
+  businessZone = zone && IANAZone.isValidZone(zone) ? zone : null;
+}
+
+/**
+ * Now on the business's clock: its today, its week, its month. Until the API has said the zone (or if it sent one
+ * this browser does not know), the viewer's own clock: never a fixed offset.
+ */
+export const businessNow = () => (businessZone ? DateTime.now().setZone(businessZone) : DateTime.now());
 
 const ugxFormatter = new Intl.NumberFormat("en-UG", { maximumFractionDigits: 0 });
 
@@ -57,7 +68,7 @@ export function shortDate(iso: string | null | undefined): string {
  * `21/11/2026 9:05 AM`: the house format for a moment (coding-notes navigation note, rule 12: 12-hour clock,
  * day first), on **the viewer's own clock**, never a forced zone (the owner's rule, 29 Nov 2026,
  * coding-notes dates-and-timezones §1: what a person sees is in their local time; "a day" for figures is worked out
- * on the API in BUSINESS_TIMEZONE). Shown only on data fetched in the browser, so it reads the browser's zone.
+ * on the API in its business zone). Shown only on data fetched in the browser, so it reads the browser's zone.
  */
 export function dateTime(iso: string | null | undefined): string {
   if (!iso) return "-";
